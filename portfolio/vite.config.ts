@@ -24,8 +24,9 @@ export default defineConfig(({ mode }) => {
     plugins: [{
       name: "shop-api",
       configureServer(server) {
+        process.env.LOCAL_SHOP_SERVER = 'true';
         const config = loadEnv(mode, fileURLToPath(new URL("../", import.meta.url)), "");
-        for (const key of ["SANITY_API_TOKEN", "SANITY_PROJECT_ID", "SANITY_DATASET", "STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "SITE_URL", "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"]) {
+        for (const key of ["ALLOW_LOCAL_LIVE_PAYMENTS", "SANITY_API_TOKEN", "SANITY_PROJECT_ID", "SANITY_DATASET", "STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "SITE_URL", "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"]) {
           if (!process.env[key] && config[key]) process.env[key] = config[key];
         }
         server.middlewares.use((req, res, next) => {

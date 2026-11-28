@@ -8,14 +8,16 @@ import { accountFetch } from "./customer-auth";
 mountNavigation("shop");
 type Product = {
   _id: string; title: string; slug: string; summary?: string; description?: string;
-  category?: string; price: number; availability: string; status?: string;
+  category?: string; price: number; availability: string; status?: string; requiresShipping?: boolean;
   images?: {url: string; alt?: string}[]; details?: string[];
 };
-type Catalog = {products: Product[]; linkedProducts?: Product[]; paymentsReady: boolean; testMode?: boolean; settings?: {
+type Catalog = {products: Product[]; linkedProducts?: Product[]; paymentsReady: boolean; testMode?: boolean; localLiveMode?: boolean; settings?: {
   title?: string; intro?: string; delivery?: string; returns?: string;
+  shippingPrice?: number | null; shippingCountries?: string[];
 } | null};
 let products: Product[] = [];
 let ready = false;
+let deliverySettings: Catalog['settings'];
 let embedded: StripeEmbeddedCheckout | undefined;
 let productView = 0;
 let noticeTimer: number | undefined;
@@ -125,6 +127,14 @@ function renderBasket(replaceItems = true) {
   if (replaceItems) element("#basket-items").innerHTML = entries.length ? entries.map(({id, quantity, product}) => `<div class="shop-basket-item"><div><h3>${esc(product?.title || "Unavailable product")}</h3><p>${product ? money(product.price) : "Remove this item to continue"}</p></div>
     <label>Quantity <input type="number" min="1" max="10" value="${quantity}" data-quantity="${esc(id)}"></label><button type="button" data-remove="${esc(id)}">Remove</button></div>`).join("") : '<p>Your basket is waiting for something good.</p>';
   element("#basket-total").textContent = `Subtotal ${money(entries.reduce((sum, {product, quantity}) => sum + (product?.price ?? 0) * quantity, 0))}`;
+  const delivery = element('#basket-delivery');
+  delivery.hidden = !entries.length;
+  if (entries.every(({product}) => product && !product.requiresShipping)) delivery.textContent = 'No delivery needed.';
+  else if (typeof deliverySettings?.shippingPrice === 'number' && Number.isFinite(deliverySettings.shippingPrice) && deliverySettings.shippingPrice >= 0) {
+    delivery.textContent = deliverySettings.shippingPrice === 0
+      ? deliverySettings.shippingCountries?.length === 1 && deliverySettings.shippingCountries[0] === 'GB' ? 'Free UK delivery.' : 'Free delivery.'
+      : `Delivery ${money(deliverySettings.shippingPrice)} at checkout.`;
+  } else delivery.textContent = 'Delivery is being set up.';
   element<HTMLButtonElement>("#checkout-start").disabled = !ready || !entries.length || entries.some(({product}) => product?.availability !== "available");
   element("#basket-error").textContent = !ready ? "Checkout will be available when the shop opens." : "";
 }
@@ -195,7 +205,9 @@ async function load() {
     const data: Catalog = await response.json();
     products = [...data.products, ...(data.linkedProducts ?? [])].filter(p => p.slug && Number.isFinite(p.price));
     ready = data.paymentsReady;
-    element('#shop-test-mode').hidden = !data.testMode;
+    deliverySettings = data.settings;
+    element('#shop-test-mode').hidden = !data.testMode && !data.localLiveMode;
+    element('#shop-test-mode').textContent = data.localLiveMode ? 'Local live checkout · Payments use real money.' : 'Beta shop · test payments only. No real money will be charged.';
     for (const key of ["title", "intro"] as const) {
       const value = data.settings?.[key];
       if (value) element(`#shop-${key}`).textContent = value;
