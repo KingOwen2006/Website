@@ -31,7 +31,7 @@ export async function account(req: IncomingMessage, res: ServerResponse) {
         items: session.line_items?.data.map(item => ({name: item.description, quantity: item.quantity})),
         invoiceUrl: typeof session.invoice === 'object' ? session.invoice?.hosted_invoice_url : null,
       }))
-      return json(res, 200, {orders, hasMore: sessions.has_more, cursor: sessions.data.at(-1)?.id})
+      return json(res, 200, {orders, hasMore: sessions.has_more, cursor: sessions.data[sessions.data.length - 1]?.id})
     }
     if (action === 'cancel') {
       const body: unknown = JSON.parse((await rawBody(req)).toString())

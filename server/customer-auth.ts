@@ -28,12 +28,12 @@ export async function authenticateCustomer(req: IncomingMessage) {
 export async function customerIdFor(
   identity: Awaited<ReturnType<typeof authenticateCustomer>>, stripe: Stripe, create = false,
 ): Promise<string | undefined> {
-  const mode = process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_') ? 'test' : 'live'
+  const mode = /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? '') ? 'test' : 'live'
   const saved = identity.user.privateMetadata.shopCustomers
   const customerId = saved && typeof saved === 'object' ? (saved as Record<string, unknown>)[mode] : undefined
   if (typeof customerId === 'string') {
     const customer = await stripe.customers.retrieve(customerId)
-    if (!customer.deleted && customer.metadata.clerkUserId === identity.user.id) return customer.id
+    if ('metadata' in customer && customer.metadata.clerkUserId === identity.user.id) return customer.id
     throw new AccountError('Your billing account needs attention. Please contact the shop.', 409)
   }
   if (!create) return
