@@ -10,7 +10,7 @@
     "test:editor": "tsx --test admin/src/editor/rows.test.ts admin/src/editor/referenceLinks.test.ts",
     "test:formatting": "tsx --test tests/formatting.test.ts",
     "test:updates": "tsx --test tests/ownProjectUpdates.test.ts",
-    "admin": "npm run dev --prefix admin",
+    "admin": "npm run dev --prefix admin -- --mode local-admin",
     "typegen": "npm run typegen --prefix sanity",
     "schema:deploy": "npm run schema:deploy --prefix sanity",
     "migrate:wordpress": "tsx --env-file=.env scripts/migrate-wordpress.ts",
@@ -18,7 +18,8 @@
     "clean:summaries": "tsx --env-file=.env scripts/clean-unit-summaries.ts",
     "migrate:embeds": "tsx --env-file=.env scripts/migrate-embeds-to-sanity.ts",
     "group:images": "tsx --env-file=.env scripts/group-unit-images.ts",
-    "backfill:editorial": "tsx --env-file=.env scripts/backfill-editorial-fields.ts"
+    "backfill:editorial": "tsx --env-file=.env scripts/backfill-editorial-fields.ts",
+    "test:orders": "tsx --test tests/orders.test.ts"
   },
   "dependencies": {
     "@portabletext/react": "^8.0.1",
@@ -44,5 +45,8 @@
     "tsx": "^4.21.0",
     "typescript": "~5.7.2",
     "vite": "^6.0.3"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

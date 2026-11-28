@@ -1,27 +1,14 @@
-# KingOwen Admin
+# King Owen Local Admin
 
-WordPress-style CMS for the portfolio site. Sanity stays the content backend (`bxr88bn5` / `production`); this app is the editor UI.
+This editor runs on this computer. It manages Education content in the existing Sanity project, and published post links open on beta.kingowen.fyi.
 
-## Local development
+Beta and main read the same Sanity production dataset. Saving an existing public, published unit updates that shared copy. Use Publish for a new draft. Open either site from the post settings to check the result. Main uses Sanity's CDN, so its updates can take longer to appear.
 
-1. Copy `admin/.env.example` to `admin/.env` (repo-root `.env` is also loaded).
-2. Set `SANITY_API_TOKEN`, `ADMIN_PASSWORD`, and `SESSION_SECRET`.
-3. From the repo root: `npm run admin`
-4. Open http://localhost:3333 and sign in with `ADMIN_PASSWORD`.
+## Run locally
 
-The write token never ships to the browser. Vite proxies `/api/*` to local handlers that call Sanity with `SANITY_API_TOKEN`.
+From this checkout, run `npm run admin` and open http://127.0.0.1:3333/.
 
-## Deploy
-
-The admin Vercel project uses [`vercel.admin.json`](../vercel.admin.json) (build `admin/`, serverless routes in `/api`). Set:
-
-- `SANITY_PROJECT_ID`
-- `SANITY_DATASET`
-- `SANITY_API_TOKEN`
-- `ADMIN_PASSWORD`
-- `SESSION_SECRET`
-
-Stop using `sanity deploy` for hosted Studio; this app replaces it.
+Set `ADMIN_PASSWORD`, `SESSION_SECRET`, and `SANITY_API_TOKEN` in the ignored `admin/.env.local` file. The token must have write access to the existing Sanity dataset to load and save posts. Keep those values out of Git.
 
 ## Schema and types
 

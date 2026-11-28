@@ -2,6 +2,7 @@ import type {IncomingMessage, ServerResponse} from 'node:http'
 import type {Plugin} from 'vite'
 import {matchRoute} from './api/_lib/router'
 import {parseCookies, wrap, type ApiRequest, type ApiResponse} from './api/_lib/http'
+import {runOrderWorker} from './api/_lib/orders'
 
 function wrapResponse(res: ServerResponse): ApiResponse {
   const apiRes = res as ApiResponse
@@ -30,6 +31,16 @@ export function adminApiPlugin(): Plugin {
   return {
     name: 'admin-api',
     configureServer(server) {
+      process.env.LOCAL_ORDER_ADMIN = 'true'
+      let stopped = false
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const tick = async () => {
+        try { await runOrderWorker() }
+        catch { /* Orders page reports connection errors without logging private customer data. */ }
+        if (!stopped) timer = setTimeout(() => { void tick() }, 60000)
+      }
+      timer = setTimeout(() => { void tick() }, 1500)
+      server.httpServer?.once('close', () => { stopped = true; clearTimeout(timer) })
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith('/api/')) {
           next()

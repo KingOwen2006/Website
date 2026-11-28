@@ -19,6 +19,23 @@ const BODY_EXPAND = `
 `
 
 export const QUERIES = {
+  shop: `{
+    "products": *[_type == "shopProduct" && !(_id in path("drafts.**"))] | order(title asc) {
+      _id, title, slug, summary, description, category,
+      "price": coalesce(price, priceMinor / 100, 0),
+      "status": coalesce(status, "published"),
+      "availability": coalesce(availability, "coming-soon"),
+      "requiresShipping": coalesce(requiresShipping, productType != "digital"),
+      "sortOrder": coalesce(sortOrder, order, 0),
+      "details": coalesce(details[], string::split(details, "\n"), []),
+      "images": coalesce(images, [thumbnail])[defined(asset._ref)] {
+        ..., "_key": coalesce(_key, "legacy-thumbnail"), "alt": coalesce(alt, ^.title),
+        "previewUrl": asset->url
+      }
+    },
+    "settings": *[_type == "shopSettings" && !(_id in path("drafts.**"))] | order(_updatedAt desc)[0],
+    "orders": *[_type == "shopOrder"] | order(paidAt desc)[0...50]
+  }`,
   dashboard: `{
     "posts": count(*[_type == "unit" && !defined(trashedAt)]),
     "published": count(*[_type == "unit" && !defined(trashedAt) && coalesce(status, "published") == "published"]),

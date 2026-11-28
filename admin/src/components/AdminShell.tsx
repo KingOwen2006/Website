@@ -9,6 +9,7 @@ import {
   Upload,
 } from '@thatjoshguy/oneui-icons'
 import {logout, runScheduledPublish} from '../lib/api'
+import {useAuth} from '../lib/auth'
 
 type NavIcon = ComponentType<{size?: number | string; color?: string}>
 
@@ -17,6 +18,8 @@ type PostNavLink =
   | {to: string; label: string; glyph: string}
 
 const MAIN_POST_LINKS: ReadonlyArray<PostNavLink> = [
+  {to: '/shop', label: 'Shop', glyph: 'SHOP'},
+  {to: '/orders', label: 'Orders', icon: Drawer},
   {to: '/posts', label: 'All Posts', icon: DocumentOutline},
   {to: '/posts/year-1', label: 'Year 1', glyph: 'YR1'},
   {to: '/posts/year-2', label: 'Year 2', glyph: 'YR2'},
@@ -69,6 +72,7 @@ function PostNavItem({link, tabRef}: {link: PostNavLink; tabRef: RefCallback<HTM
 
 export function AdminShell() {
   const navigate = useNavigate()
+  const {refresh} = useAuth()
   const location = useLocation()
   const [navCollapsed, setNavCollapsed] = useState(readCollapsed)
   const showLogout = !isPostEditPath(location.pathname)
@@ -132,7 +136,8 @@ export function AdminShell() {
             type="button"
             onClick={async () => {
               await logout()
-              navigate('/login')
+              await refresh()
+              navigate('/login', {replace: true})
             }}
           >
             Log out

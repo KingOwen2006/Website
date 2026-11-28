@@ -35,7 +35,7 @@ export function PostEditPage() {
       <EditorShell
         status={editor.status}
         view={view}
-        published={post.status === 'published'}
+        published={(post.status ?? 'published') === 'published' && !post.trashedAt}
         sidebarOpen={sidebarOpen}
         onView={setView}
         onSave={() => void editor.saveNow('Manual save')}

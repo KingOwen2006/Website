@@ -15,6 +15,7 @@ import {
   handleUpload,
 } from './handlers.js'
 import type {ApiHandler} from './http.js'
+import {handleOrders, handleOrderUpdate, handleMailSettings, handleEmailRetry, handleMailTest} from './orders.js'
 
 function searchParams(url: string) {
   const query: Record<string, string> = {}
@@ -30,6 +31,11 @@ export function matchRoute(
 ): {handler: ApiHandler; query: Record<string, string>} | null {
   const path = url.split('?')[0]
   const query = searchParams(url)
+  if (method === 'GET' && path === '/api/orders') return {handler: handleOrders, query}
+  if ((method === 'POST' || method === 'GET') && path === '/api/orders/mail') return {handler: handleMailSettings, query}
+  if (method === 'POST' && path === '/api/orders/test-email') return {handler: handleMailTest, query}
+  const orderMatch = path.match(/^\/api\/orders\/(cs_(?:live|test)_[a-zA-Z0-9]+)(\/retry-email)?$/)
+  if (orderMatch && method === 'POST') return {handler: orderMatch[2] ? handleEmailRetry : handleOrderUpdate, query: {...query, id: orderMatch[1]}}
   if (method === 'POST' && path === '/api/auth/login') return {handler: handleLogin, query}
   if (method === 'POST' && path === '/api/auth/logout') return {handler: handleLogout, query}
   if (method === 'GET' && path === '/api/auth/me') return {handler: handleMe, query}

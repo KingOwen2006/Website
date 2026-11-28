@@ -69,7 +69,7 @@ export function EditorTopBar({
       <span className="topbar-spacer" />
       <div className="editor-pill-group">
         <button type="button" className="editor-pill" onClick={onSave}>
-          Save draft
+          {published ? 'Save changes' : 'Save draft'}
         </button>
         <button type="button" className="editor-pill editor-pill-primary" onClick={onPublish}>
           {published ? 'Update' : 'Publish'}

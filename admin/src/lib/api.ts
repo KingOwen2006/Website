@@ -1,4 +1,20 @@
+import type {Order, OrderStatus, OrdersResponse, MailSettings} from '../../shared/orders'
+
+export function listOrders() { return request<OrdersResponse>('/api/orders') }
+export function getOrderMail() { return request<{mail: MailSettings}>('/api/orders/mail') }
+export function updateOrder(id: string, data: {status: OrderStatus; trackingUrl: string}) {
+  return request<{order: Order}>(`/api/orders/${encodeURIComponent(id)}`, {method: 'POST', body: JSON.stringify(data)})
+}
+export function updateOrderMail(data: {password?: string; enabled?: boolean}) {
+  return request<{mail: MailSettings}>('/api/orders/mail', {method: 'POST', body: JSON.stringify(data)})
+}
+export function retryOrderEmail(id: string, kind: string) {
+  return request<{ok: true}>(`/api/orders/${encodeURIComponent(id)}/retry-email`, {method: 'POST', body: JSON.stringify({kind})})
+}
+export function sendOrderTestEmail() { return request<{ok: true}>('/api/orders/test-email', {method: 'POST', body: '{}'}) }
+
 export type QueryName =
+  | 'shop'
   | 'dashboard'
   | 'posts'
   | 'post'

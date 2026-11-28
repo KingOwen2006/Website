@@ -28,11 +28,14 @@ export default defineConfig(({mode}) => {
   loadDotEnv(resolve(root, '.env'))
 
   return {
-    publicDir: resolve(root, '../public'),
+    base: process.env.BETA_ADMIN === 'true' ? '/admin/' : '/',
+    publicDir: process.env.BETA_ADMIN === 'true' ? false : resolve(root, '../public'),
     plugins: [react(), adminApiPlugin()],
     server: {
+      fs: {deny: ['**/.env', '**/.env.*', '**/*.{crt,pem}', '**/.git/**', '**/.private-orders/**']},
       port: 3333,
-      host: true,
+      host: '127.0.0.1',
+      strictPort: true,
     },
     resolve: {
       alias: {

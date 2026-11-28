@@ -1,6 +1,9 @@
 import type {ReactNode} from 'react'
 import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom'
 import {AdminShell} from './components/AdminShell'
+import {ShopPage} from './pages/ShopPage'
+import {OrdersPage} from './pages/OrdersPage'
+import {OrderEmailSettingsPage} from './pages/OrderEmailSettingsPage'
 import {AuthProvider, useAuth} from './lib/auth'
 import {AuthorEditPage} from './pages/AuthorEditPage'
 import {AuthorsPage} from './pages/AuthorsPage'
@@ -20,10 +23,18 @@ function Guard({children}: {children: ReactNode}) {
   return <>{children}</>
 }
 
+function LocalOrders({children}: {children: ReactNode}) {
+  if (import.meta.env.DEV) return <>{children}</>
+  return <main className="admin-shop admin-orders">
+    <header className="orders-page-title"><h1>Orders</h1><p>Delivery addresses and order emails are managed in your local admin.</p></header>
+    <a className="wp-button" href="http://127.0.0.1:3333/orders">Open local order management</a>
+  </main>
+}
+
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route
@@ -35,6 +46,9 @@ export function App() {
           >
             <Route path="/" element={<Navigate to="/posts" replace />} />
             <Route path="/posts" element={<PostsPage />} />
+            <Route path="/shop" element={<ShopPage />} />
+            <Route path="/orders" element={<LocalOrders><OrdersPage /></LocalOrders>} />
+            <Route path="/orders/email-settings" element={<LocalOrders><OrderEmailSettingsPage /></LocalOrders>} />
             <Route path="/posts/year-1" element={<PostsPage />} />
             <Route path="/posts/year-2" element={<PostsPage />} />
             <Route path="/posts/drafts" element={<PostsPage />} />
