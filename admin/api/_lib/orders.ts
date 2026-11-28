@@ -43,7 +43,7 @@ async function view(session: Session): Promise<Order> {
   do {
     const page = await stripe<{data: {id: string; description: string; quantity: number}[]; has_more: boolean}>(`checkout/sessions/${session.id}/line_items?limit=100${after ? `&starting_after=${encodeURIComponent(after)}` : ''}`)
     items.push(...page.data.map((item) => ({name: item.description, quantity: item.quantity})))
-    after = page.has_more ? page.data.at(-1)?.id ?? '' : ''
+    after = page.has_more ? page.data[page.data.length - 1]?.id ?? '' : ''
   } while (after)
   return {
     id: session.id, reference: session.id.slice(-10).toUpperCase(), created: session.created * 1000,
@@ -71,7 +71,7 @@ async function sync() {
         db.register(session.id, session.created * 1000 >= baseline, Date.now())
         sessions.push(session)
       }
-      after = page.has_more ? page.data.at(-1)?.id ?? '' : ''
+      after = page.has_more ? page.data[page.data.length - 1]?.id ?? '' : ''
     } while (after)
     db.set('syncedAt', String(Date.now()))
     return sessions
