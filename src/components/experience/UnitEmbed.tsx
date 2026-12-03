@@ -1,9 +1,9 @@
-import { embedExternalHref, resolveEmbedValue } from '../../lib/embeds'
+import { embedExternalHref, resolveEmbedValue, isChatGPTShareUrl } from '../../lib/embeds'
 import { isYoutubeEmbed } from '../../lib/unitImages'
 import GlbViewer from './GlbViewer'
 
 export type UnitEmbedValue = {
-  embedType?: 'model' | 'figma' | 'embed' | 'audio'
+  embedType?: 'model' | 'figma' | 'embed' | 'audio' | 'chatgpt' | 'sketchfab'
   src?: string
   href?: string
   linkText?: string
@@ -21,6 +21,17 @@ export default function UnitEmbed({ value }: UnitEmbedProps) {
   const embedType = resolved.embedType ?? 'embed'
 
   if (!src) return null
+  if (embedType === 'sketchfab') {
+    return <div className="figma-wrapper unit-embed-video">
+      <iframe src={src} title={linkText} loading="lazy" allow="autoplay; fullscreen; xr-spatial-tracking" allowFullScreen
+        style={{width: '100%', aspectRatio: '16 / 9', border: 0, borderRadius: 16}} />
+      <a href={href} target="_blank" rel="noopener noreferrer">{linkText}</a>
+    </div>
+  }
+  if (embedType === 'chatgpt') {
+    if (!isChatGPTShareUrl(src)) return <p>Enter a valid ChatGPT shared conversation link.</p>
+    return <p><a href={src} target="_blank" rel="noopener noreferrer">{linkText}</a></p>
+  }
 
   if (embedType === 'audio') {
     return (

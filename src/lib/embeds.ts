@@ -1,4 +1,5 @@
-export type EmbedType = 'model' | 'figma' | 'embed' | 'audio'
+import {sketchfabEmbedUrl} from './sketchfab'
+export type EmbedType = 'model' | 'figma' | 'embed' | 'audio' | 'chatgpt' | 'sketchfab'
 
 export type EmbedConfig = {
   type: EmbedType
@@ -250,8 +251,19 @@ export function isArchiveOrgEmbedUrl(src: string) {
   }
 }
 
+export function isChatGPTShareUrl(src: string) {
+  try {
+    const url = new URL(src)
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+      ['chatgpt.com', 'chat.openai.com'].includes(url.hostname) &&
+      /^\/share\/[a-f0-9-]{36}\/?$/i.test(url.pathname)
+  } catch { return false }
+}
+
 export function isAutoEmbeddableUrl(src: string) {
   return (
+    isChatGPTShareUrl(src) ||
+    Boolean(sketchfabEmbedUrl(src)) ||
     isFigmaUrl(src) ||
     isYoutubeUrl(src) ||
     isMicrosoftFormsUrl(src) ||
@@ -282,6 +294,8 @@ export function extractEmbeddableUrlFromText(text: string) {
 }
 
 export function extractEmbeddableUrlFromHtml(html: string) {
+  const frameSrc = html.match(/<iframe\b[^>]*\bsrc=["'](https?:[^"']+)["']/i)?.[1]?.replace(/&amp;/g, '&')
+  if (frameSrc && isAutoEmbeddableUrl(frameSrc)) return frameSrc
   const hrefMatch = html.match(/href=["'](https?:[^"']+)["']/i)
   if (hrefMatch?.[1]) {
     const candidate = trimUrlPunctuation(hrefMatch[1])
@@ -313,9 +327,20 @@ export function resolveEmbedValue(value: {
   embedType?: string
   href?: string
   linkText?: string
+  transcript?: string
 }) {
   const rawSrc = value.src?.trim() ?? ''
   if (!rawSrc) return value
+  const sketchfab = sketchfabEmbedUrl(rawSrc)
+  if (sketchfab) return {...value, src: sketchfab, embedType: 'sketchfab' as const,
+    href: sketchfab.split('/embed')[0], linkText: value.linkText || 'View model on Sketchfab'}
+  if (isChatGPTShareUrl(rawSrc)) {
+    const url = new URL(rawSrc)
+    url.search = ''
+    url.hash = ''
+    return {...value, src: url.href, href: url.href, embedType: 'chatgpt' as const,
+      linkText: value.linkText || 'View original conversation on ChatGPT'}
+  }
 
   if (isFigmaUrl(rawSrc)) {
     const src = normalizeFigmaEmbedUrl(rawSrc)

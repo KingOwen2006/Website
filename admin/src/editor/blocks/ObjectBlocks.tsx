@@ -450,7 +450,9 @@ export function ObjectBlock({
       <>
         <select value={node.embedType ?? 'embed'} onChange={(event) => set({embedType: event.target.value})}>
           <option value="embed">Embed</option>
+          <option value="chatgpt">ChatGPT conversation</option>
           <option value="figma">Figma</option>
+          <option value="sketchfab">Sketchfab model</option>
           <option value="audio">Audio</option>
           <option value="model">3D model</option>
         </select>
@@ -487,7 +489,7 @@ export function ObjectBlock({
           ) : (
             <input
               className="embed-empty-hint embed-paste-zone"
-              placeholder="Paste a YouTube, Figma, or other embeddable link"
+              placeholder="Paste a YouTube, Figma, Sketchfab link or embed code"
               value=""
               onChange={(event) => handleSrcChange(event.target.value)}
               onPaste={(event) => {

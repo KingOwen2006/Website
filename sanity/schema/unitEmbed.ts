@@ -12,7 +12,9 @@ export const unitEmbed = defineType({
       options: {
         list: [
           {title: 'Iframe / YouTube', value: 'embed'},
+          {title: 'ChatGPT conversation', value: 'chatgpt'},
           {title: 'Figma', value: 'figma'},
+          {title: 'Sketchfab model', value: 'sketchfab'},
           {title: 'Audio', value: 'audio'},
           {title: '3D model', value: 'model'},
         ],
