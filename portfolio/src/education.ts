@@ -1,7 +1,7 @@
 import { educationQuery, educationUnitQuery } from "./education-queries";
 import { escapeHTML, toHTML, type PortableTextOptions } from "@portabletext/to-html";
 import { countWords, splitSections, type BodyBlock } from "./education-sections";
-import { bindUnitMedia, createUnitMedia, unitEmbed } from "./education-media";
+import { bindUnitMedia, createUnitMedia, unitEmbed, legacySketchfabEmbed } from "./education-media";
 import "./education-media.css";
 import { element } from "./navigation";
 import {sessionCache} from './session-cache';
@@ -84,6 +84,7 @@ const components = {
     "strike-through": ({ children }) => `<s>${children}</s>`,
   },
   types: {
+    sketchfabLegacy: ({value}) => legacySketchfabEmbed(value.text) ?? '',
     image: ({ value }) => figure(value),
     imageRow: ({ value }) => imageGroup(value.images, "row"),
     imageGallery: ({ value }) => imageGroup(value.images, value.layout === "slider" ? "slider" : "grid", value.columns),
@@ -104,7 +105,12 @@ function externalMediaLink(href: unknown, label: unknown) {
 }
 
 function renderBody(body: BodyBlock[]): string {
-  return toHTML(body, { components, onMissingComponent: false });
+  const normalized = body.map(block => {
+    if (block._type !== 'block' || !Array.isArray(block.children)) return block;
+    const text = block.children.map(child => child.text ?? '').join('');
+    return legacySketchfabEmbed(text) ? {_type: 'sketchfabLegacy', _key: block._key, text} : block;
+  });
+  return toHTML(normalized, { components, onMissingComponent: false });
 }
 
 type Entry = { unit: Unit; chapter: Chapter; href: string };

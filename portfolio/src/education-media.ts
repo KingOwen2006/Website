@@ -128,6 +128,17 @@ export function bindUnitMedia(
   lightbox.addEventListener("close", () => lightboxImage.removeAttribute("src"));
 }
 
+export function legacySketchfabEmbed(text: string): string | undefined {
+  if (!/^\s*<div\s+class=["']sketchfab-embed-wrapper["'][\s>]/i.test(text) || !/<\/div>\s*$/i.test(text)) return;
+  const frame = text.match(/<iframe\b[^>]*>/i)?.[0];
+  const source = frame?.match(/\bsrc=["']([^"']+)["']/i)?.[1]?.replace(/&amp;/g, '&');
+  if (!source || !sketchfabEmbedUrl(source)) return;
+  const title = frame?.match(/\btitle=["']([^"']+)["']/i)?.[1] || 'View model on Sketchfab';
+  const author = text.match(/\bby\s*<a\b[^>]*href=["'](https:\/\/sketchfab\.com\/[a-z0-9_-]+)["'][^>]*>([^<]+)<\/a>/i);
+  const credit = author ? `<p class="unit-caption">By <a href="${escapeHTML(author[1])}" target="_blank" rel="noopener noreferrer">${escapeHTML(author[2].trim())}</a> on Sketchfab.</p>` : '';
+  return unitEmbed({src: source, linkText: title}) + credit;
+}
+
 export function unitEmbed(value: { src?: string; href?: string; linkText?: string; embedType?: string }) {
   const sketchfab = sketchfabEmbedUrl(value.src ?? '');
   if (sketchfab) {
