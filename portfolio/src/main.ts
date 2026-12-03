@@ -68,11 +68,11 @@ closeDialogButton.innerHTML = icon("close");
 
 function artwork(kind: Artwork) {
   switch (kind) {
-    case "car": return toolImage("image2.png", 1207, 674);
+    case "car": return toolImage("image2.webp", 960, 536);
     case "portrait": return portrait();
     case "print": return toolImage("image9.png", 192, 192);
-    case "website": return toolImage("frame16.png", 4096, 2304);
-    case "twidget": return toolImage("twidget-cover.png", 1024, 500);
+    case "website": return toolImage("frame16.webp", 1600, 900);
+    case "twidget": return toolImage("twidget-cover.webp", 1024, 500);
   }
 }
 

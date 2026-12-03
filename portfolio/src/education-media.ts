@@ -1,4 +1,5 @@
 import { escapeHTML } from "@portabletext/to-html";
+import {sketchfabEmbedUrl} from '../../shared/sketchfab';
 
 type UnitImage = {
   url?: string;
@@ -128,6 +129,16 @@ export function bindUnitMedia(
 }
 
 export function unitEmbed(value: { src?: string; href?: string; linkText?: string; embedType?: string }) {
+  const sketchfab = sketchfabEmbedUrl(value.src ?? '');
+  if (sketchfab) {
+    const label = escapeHTML(value.linkText || 'View model on Sketchfab');
+    return `<div class="unit-embed unit-embed--video"><iframe src="${escapeHTML(sketchfab)}" title="${label}" loading="lazy" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe><a href="${escapeHTML(sketchfab.split('/embed')[0])}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
+  }
+  const chatUrl = httpsUrl(value.src);
+  if (chatUrl && ['chatgpt.com', 'chat.openai.com'].includes(chatUrl.hostname) && /^\/share\/[a-f0-9-]{36}\/?$/i.test(chatUrl.pathname)) {
+    chatUrl.search = ''; chatUrl.hash = '';
+    return `<p><a href="${escapeHTML(chatUrl.href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(value.linkText || 'View original conversation on ChatGPT')}</a></p>`;
+  }
   const label = value.linkText || "Open embedded media";
   const source = value.src === "/mp3/[Insert Name Here] Ep1 FINAL.mp3"
     ? "/assets/unit-5-podcast.mp3" : httpsUrl(value.src)?.href;

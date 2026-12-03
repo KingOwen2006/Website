@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   const projectId = env.VITE_SANITY_PROJECT_ID || "bxr88bn5";
   const proxy: Record<string, ProxyOptions> = {
     "^/api/sanity-public/v[^/]+/data/query/": {
-      target: `https://${projectId}.api.sanity.io`,
+      target: `https://${projectId}.apicdn.sanity.io`,
       changeOrigin: true,
       rewrite: (path) => path.replace(/^\/api\/sanity-public/, ""),
       configure: (server) => {

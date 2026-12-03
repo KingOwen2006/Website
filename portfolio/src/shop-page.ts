@@ -2,7 +2,8 @@ import "./styles.css";
 import "./shop.css";
 import { element, mountNavigation } from "./navigation";
 import { escapeHTML as esc } from "@portabletext/to-html";
-import { loadStripe, type StripeEmbeddedCheckout } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
+import type { StripeEmbeddedCheckout } from "@stripe/stripe-js";
 import { accountFetch } from "./customer-auth";
 
 mountNavigation("shop");

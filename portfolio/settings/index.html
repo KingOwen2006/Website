@@ -15,9 +15,6 @@
       @media (prefers-color-scheme: light) {
         html:not([data-theme]) { background: #f3f5f8; color-scheme: light; }
       }
-      @media (prefers-reduced-motion: no-preference) {
-        @view-transition { navigation: auto; }
-      }
     </style>
     <title>Settings | King Owen</title>
     <meta name="description" content="Choose a theme and accent colour for the King Owen portfolio.">
@@ -33,10 +30,6 @@
         document.querySelector('meta[name="color-scheme"]').content = theme;
         document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = colour; });
       }
-      window.addEventListener("pagereveal", (event) => {
-        window.portfolioPageTransition = event.viewTransition ?? null;
-        event.viewTransition?.ready.catch(() => {});
-      }, { once: true });
     </script>
     <script type="module" src="/src/settings-page.ts"></script>
   </head>
@@ -72,7 +65,36 @@
             </div>
           </fieldset>
         </form>
+        <section class="settings-panel settings-education" aria-label="Education">
+          <label class="setting-switch" for="education-visible">
+            <strong>Show Education</strong>
+            <input id="education-visible" name="educationVisible" type="checkbox" role="switch" form="site-preferences">
+          </label>
+        </section>
+        <section class="settings-panel settings-account" aria-labelledby="settings-account-title">
+          <h2 id="settings-account-title">Account</h2>
+          <button class="settings-action" id="settings-security" type="button"><span><strong>Login &amp; security</strong><span>Email, password and sign-in methods</span></span><span aria-hidden="true">↗</span></button>
+          <button class="settings-action" id="settings-delivery" type="button"><span><strong>Delivery address</strong><span>Your default address for future orders</span></span><span aria-hidden="true">›</span></button>
+          <a class="settings-account-link" href="/account/">View your account and orders</a>
+          <p id="settings-account-status" role="status"></p>
+        </section>
       </div>
     </main>
+    <dialog class="settings-dialog" id="settings-delivery-dialog" aria-labelledby="settings-delivery-title">
+      <button class="settings-dialog-close" type="button" id="settings-delivery-close" aria-label="Close delivery address">×</button>
+      <h2 id="settings-delivery-title">Delivery address</h2>
+      <p>This updates your default address. Contact the shop to change an order already placed.</p>
+      <form id="settings-delivery-form">
+        <label>Full name<input name="name" autocomplete="shipping name" required maxlength="100"></label>
+        <label>Address line 1<input name="line1" autocomplete="shipping address-line1" required maxlength="200"></label>
+        <label>Address line 2 <span>(optional)</span><input name="line2" autocomplete="shipping address-line2" maxlength="200"></label>
+        <label>Town or city<input name="city" autocomplete="shipping address-level2" required maxlength="100"></label>
+        <label>County or region <span>(optional)</span><input name="state" autocomplete="shipping address-level1" maxlength="100"></label>
+        <label>Postcode<input name="postal_code" autocomplete="shipping postal-code" required maxlength="20"></label>
+        <label>Country<select name="country" autocomplete="shipping country" required></select></label>
+        <button class="settings-save" type="submit">Save delivery address</button>
+        <p id="settings-delivery-status" role="status"></p>
+      </form>
+    </dialog>
   </body>
 </html>

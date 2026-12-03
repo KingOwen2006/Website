@@ -4,6 +4,7 @@ import { countWords, splitSections, type BodyBlock } from "./education-sections"
 import { bindUnitMedia, createUnitMedia, unitEmbed } from "./education-media";
 import "./education-media.css";
 import { element } from "./navigation";
+import {sessionCache} from './session-cache';
 
 const projectId = import.meta.env.VITE_SANITY_PROJECT_ID || "bxr88bn5";
 const dataset = import.meta.env.VITE_SANITY_DATASET || "production";
@@ -13,6 +14,9 @@ const sameOrigin = import.meta.env.VITE_EDUCATION_SAME_ORIGIN === "true" ||
 const apiHost = sameOrigin ? `${location.origin}/api/sanity-public` : `https://${projectId}.apicdn.sanity.io`;
 const chapterCacheKey = `portfolio-education:${projectId}:${dataset}:${apiVersion}:v1`;
 const chapterCacheMaxAge = 2 * 60 * 1000;
+const unitCache = sessionCache<BodyBlock[]>(`${chapterCacheKey}:units`, chapterCacheMaxAge,
+  (value): value is BodyBlock[] => Array.isArray(value) && value.every((block) =>
+    block && typeof block === 'object' && typeof block._type === 'string'));
 
 async function fetchEducation<T>(query: string, params: Record<string, string>, signal: AbortSignal): Promise<T> {
   const url = new URL(`${apiHost}/v${apiVersion}/data/query/${encodeURIComponent(dataset)}`);
@@ -308,6 +312,12 @@ async function syncRoute() {
   articleBody.setAttribute("aria-busy", "true");
   wordCount.hidden = true;
   articleTitle.focus();
+  const cachedBody = unitCache.get(href);
+  if (cachedBody) {
+    request.blocks = cachedBody;
+    renderArticle(cachedBody, href, section);
+    return;
+  }
   try {
     const result = await fetchEducation<{ body: BodyBlock[] | null } | null>(
       educationUnitQuery, { chapterSlug: entry.chapter.slug, unitSlug: entry.unit.slug },
@@ -315,6 +325,7 @@ async function syncRoute() {
     );
     if (active !== request || controller.signal.aborted) return;
     request.blocks = result?.body ?? [];
+    unitCache.set(href, request.blocks);
     renderArticle(request.blocks, href, location.hash.split("/")[3]);
   } catch {
     if (active === request && !controller.signal.aborted) {

@@ -98,6 +98,34 @@
 .settings-panel { display: grid; gap: 24px; min-width: 0; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--settings-line); border-radius: var(--tile-radius); background: var(--settings-surface); }
 .setting-choice { min-width: 0; padding: 0; margin: 0; border: 0; }
 .setting-choice legend { margin-bottom: 10px; padding: 0; font-weight: 650; }
+.setting-switch { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 52px; cursor: pointer; }
+.setting-switch strong { display: block; font-weight: 650; }
+.setting-description { display: block; max-width: 380px; margin-top: 6px; color: var(--settings-muted); font-size: .875rem; line-height: 1.5; }
+.setting-switch input { appearance: none; flex: none; width: 46px; height: 28px; margin: 0; padding: 3px; border: 1px solid var(--settings-line); border-radius: 999px; background: var(--settings-hover); cursor: pointer; transition: background-color 180ms ease; }
+.setting-switch input::before { content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--settings-muted); transition: transform 180ms ease, background-color 180ms ease; }
+.setting-switch input:checked { background: var(--setting-accent); border-color: var(--setting-accent); }
+.setting-switch input:checked::before { transform: translateX(18px); background: var(--page-base); }
+.setting-switch input:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.settings-education { margin-top: 24px; }
+.settings-account { margin-top: 24px; gap: 12px; }
+.settings-account h2 { font-size: 1.15rem; margin-bottom: 4px; }
+.settings-action { display: flex; justify-content: space-between; align-items: center; gap: 18px; min-height: 66px; padding: 14px 16px; border: 1px solid var(--settings-line); border-radius: 16px; text-align: left; color: inherit; background: transparent; }
+.settings-action:hover { background: var(--settings-hover); }
+.settings-action strong { display: block; font-weight: 600; }
+.settings-action span span { display: block; margin-top: 5px; font-size: .85rem; color: var(--settings-muted); }
+.settings-account-link { padding-block: 10px; color: var(--setting-accent); }
+#settings-account-status:empty { display: none; }
+.settings-dialog { position: fixed; margin: auto; width: min(520px, calc(100% - 28px)); max-height: calc(100dvh - 32px); overflow: auto; padding: clamp(22px, 5vw, 32px); color: inherit; background: var(--settings-surface); border: 1px solid var(--settings-line); border-radius: 24px; }
+.settings-dialog::backdrop { background: #0009; }
+.settings-dialog h2 { padding-right: 30px; font-size: 1.5rem; }
+.settings-dialog > p { margin-block: 12px 22px; font-size: .875rem; color: var(--settings-muted); line-height: 1.6; }
+.settings-dialog-close { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: 0; border-radius: 50%; color: inherit; background: var(--settings-hover); font-size: 1.5rem; }
+.settings-dialog form { display: grid; gap: 14px; }
+.settings-dialog label { display: grid; gap: 8px; font-size: .9rem; }
+.settings-dialog label span { color: var(--settings-muted); }
+.settings-dialog :is(input, select) { width: 100%; min-height: 44px; padding: 10px 12px; color: inherit; background: var(--page-base); border: 1px solid var(--settings-line); border-radius: 12px; font: inherit; }
+.settings-save { min-height: 46px; margin-top: 8px; color: var(--page-base); background: var(--setting-accent); border: 0; border-radius: 12px; font-weight: 650; }
+.listing-intro a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 :is(.theme-options, .accent-options) label { position: relative; min-height: 44px; cursor: pointer; }
 :is(.theme-options, .accent-options) input { position: absolute; opacity: 0; }

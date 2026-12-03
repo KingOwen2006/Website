@@ -1,5 +1,6 @@
 import "./preferences";
 import "./preferences.css";
+import {installScrollMotion} from './scroll-motion';
 
 export function element<T extends HTMLElement>(selector: string) {
   const result = document.querySelector<T>(selector);
@@ -13,8 +14,8 @@ export function icon(name: string) {
 
 const navItems = [
   { id: "home", label: "Home", icon: "home" },
-  { id: "education", label: "Education", icon: "education" },
   { id: "projects", label: "Projects", icon: "apps" },
+  { id: "education", label: "Education", icon: "education" },
   { id: "feed", label: "Feed", icon: "cards" },
   { id: "shop", label: "Shop", icon: "shop" },
   { id: "account", label: "Account", icon: "profile" },
@@ -39,50 +40,28 @@ function takeRailHandoff(): { from: Page; expanded: boolean } | undefined {
   }
 }
 
-function ensurePageEntrance(startSelection: () => void) {
-  function enterWithoutSnapshot() {
-    document.querySelector("main")?.animate([
-      { opacity: .86 },
-      { opacity: 1 },
-    ], { duration: 220, easing: "ease-out" });
-    startSelection();
-  }
-
-  function useTransition(transition?: ViewTransition | null) {
-    if (transition) void transition.ready.then(startSelection, enterWithoutSnapshot);
-    else enterWithoutSnapshot();
-  }
-
-  const captured = (window as Window & { portfolioPageTransition?: ViewTransition | null }).portfolioPageTransition;
-  if (captured !== undefined || !("onpagereveal" in window)) {
-    useTransition(captured);
-    return;
-  }
-  window.addEventListener("pagereveal", (event) => {
-    useTransition((event as Event & { viewTransition?: ViewTransition | null }).viewTransition);
-  }, { once: true });
-}
-
 export function mountNavigation(page: Page) {
-  window.addEventListener("pageswap", (event) => {
-    // The outgoing transition's ready promise rejects when its document is hidden.
-    void event.viewTransition?.ready.catch(() => {});
-  });
+  installScrollMotion();
   const rail = element(".rail");
   const toggle = element<HTMLButtonElement>(".rail-toggle");
   const navigation = element("#site-navigation");
   toggle.innerHTML = icon("drawer");
-  navigation.innerHTML = '<span class="rail-selection" aria-hidden="true" hidden></span>' + navItems.map(({ id, label, icon: name }) => {
+  const linkMarkup = ({ id, label, icon: name }: typeof navItems[number]) => {
     const href = id === "education" || id === "feed" || id === "settings" || id === "shop" || id === "account" ? `/${id}/` : `${page === "home" ? "" : "/"}#${id}`;
     const current = id === page ? 'aria-current="page"' : "";
-    return `${id === "settings" ? '<div class="rail-divider" aria-hidden="true"></div>' : ""}
-      <a class="rail-item" data-nav-id="${id}" href="${href}" aria-label="${label}" ${current}>
+    return `<a class="rail-item" data-nav-id="${id}" href="${href}" aria-label="${label}" ${current}>
         ${icon(name)}<span class="nav-label">${label}</span>
       </a>`;
-  }).join("");
+  };
+  const footer = (id: string) => id === 'account' || id === 'settings';
+  navigation.innerHTML = '<span class="rail-selection" aria-hidden="true" hidden></span>' +
+    '<div class="rail-nav-main">' + navItems.filter(item => !footer(item.id)).map(linkMarkup).join('') + '</div>' +
+    '<div class="rail-nav-bottom"><div class="rail-divider" aria-hidden="true"></div>' + navItems.filter(item => footer(item.id)).map(linkMarkup).join('') + '</div>';
+  const educationLink = navigation.querySelector<HTMLAnchorElement>('[data-nav-id="education"]')!;
+  educationLink.hidden = document.documentElement.dataset.educationVisible !== 'true';
 
   const selection = element<HTMLElement>(".rail-selection");
-  const current = element<HTMLAnchorElement>('.rail-item[aria-current="page"]');
+  const current = navigation.querySelector<HTMLAnchorElement>('.rail-item[aria-current="page"]');
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function setExpanded(expanded: boolean) {
@@ -98,6 +77,7 @@ export function mountNavigation(page: Page) {
   }
 
   function syncSelection() {
+    if (!current || current.hidden) { selection.hidden = true; return; }
     const { x, y, width, height } = bounds(current);
     selection.style.width = `${width}px`;
     selection.style.height = `${height}px`;
@@ -116,24 +96,22 @@ export function mountNavigation(page: Page) {
   const previous = handoff?.from;
   const previousLink = previous && previous !== page
     ? navigation.querySelector<HTMLAnchorElement>(`[data-nav-id="${previous}"]`) : null;
-  if (previousLink && !motion.matches) {
+  if (previousLink && !previousLink.hidden && current && !current.hidden && !motion.matches) {
     const from = bounds(previousLink);
     const to = bounds(current);
     const dx = from.x - to.x;
     const dy = from.y - to.y;
     const duration = Math.min(440, 300 + Math.hypot(dx, dy) * .5);
-    const slide = selection.animate([
+    selection.animate([
       { transform: `translate(${dx}px, ${dy}px)` },
       { transform: "translate(0px, 0px)" },
     ], { duration, easing: "cubic-bezier(.4, 0, .2, 1)" });
-    // Hold the old position until the new page and its transition can be painted.
-    slide.pause();
-    slide.currentTime = 0;
-    ensurePageEntrance(() => {
-      if (slide.playState !== "idle") slide.play();
-    });
   }
   new ResizeObserver(syncSelection).observe(navigation);
+  new MutationObserver(() => {
+    educationLink.hidden = document.documentElement.dataset.educationVisible !== 'true';
+    syncSelection();
+  }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-education-visible']});
   motion.addEventListener("change", () => selection.getAnimations().forEach((animation) => animation.cancel()));
 
   toggle.addEventListener("click", () => setExpanded(!rail.classList.contains("rail-expanded")));

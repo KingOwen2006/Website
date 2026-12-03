@@ -44,8 +44,9 @@ export function paymentsAllowed() {
   try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(process.env.SITE_URL ?? '').hostname) }
   catch { return false }
 }
-export function json(res: ServerResponse, status: number, payload: unknown) {
-  res.writeHead(status, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'})
+export function json(res: ServerResponse, status: number, payload: unknown, publicCatalog = false) {
+  res.writeHead(status, {'Content-Type': 'application/json', 'Cache-Control': publicCatalog && status === 200
+    ? 'public, max-age=0, s-maxage=30, stale-while-revalidate=60' : 'no-store'})
   res.end(JSON.stringify(payload))
 }
 export async function rawBody(req: IncomingMessage): Promise<Buffer> {
@@ -68,10 +69,10 @@ export async function catalog(req: IncomingMessage, res: ServerResponse) {
   if (productSlug.length > 200 || !Array.isArray(productIds) || productIds.length > 20 ||
     productIds.some(id => typeof id !== 'string' || id.length > 200)) return json(res, 400, {error: 'Invalid product request'})
   try {
-    const data = await sanity().fetch<Catalog>(catalogQuery, {productSlug, productIds}, {signal: AbortSignal.timeout(8000)})
+    const data = await sanity().withConfig({useCdn: true}).fetch<Catalog>(catalogQuery, {productSlug, productIds}, {signal: AbortSignal.timeout(8000)})
     json(res, 200, {...data, testMode: /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? ''),
       localLiveMode: paymentsAllowed() && /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''),
-      paymentsReady: !!(paymentsAllowed() && process.env.SITE_URL && process.env.STRIPE_PUBLISHABLE_KEY && process.env.STRIPE_WEBHOOK_SECRET && process.env.SANITY_API_TOKEN && clerkKey() && process.env.CLERK_SECRET_KEY)})
+      paymentsReady: !!(paymentsAllowed() && process.env.SITE_URL && process.env.STRIPE_PUBLISHABLE_KEY && process.env.STRIPE_WEBHOOK_SECRET && process.env.SANITY_API_TOKEN && clerkKey() && process.env.CLERK_SECRET_KEY)}, !productSlug && productIds.length === 0)
   } catch { json(res, 502, {error: 'The shop could not load. Please try again.'}) }
 }
 export async function checkout(req: IncomingMessage, res: ServerResponse) {

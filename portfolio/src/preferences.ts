@@ -8,6 +8,7 @@ const root = document.documentElement;
 type Preferences = {
   theme: typeof themes[number];
   accent: typeof accents[number];
+  educationVisible: boolean;
 };
 
 export function readPreferences(): Preferences {
@@ -20,6 +21,7 @@ export function readPreferences(): Preferences {
   return {
     theme: saved?.theme && themes.includes(saved.theme) ? saved.theme : "auto",
     accent: saved?.accent && accents.includes(saved.accent) ? saved.accent : "blue",
+    educationVisible: saved?.educationVisible === true,
   };
 }
 
@@ -31,6 +33,7 @@ function applyPreferences(preferences: Preferences) {
   const theme = resolvedTheme(preferences.theme);
   root.dataset.theme = theme;
   root.dataset.accent = preferences.accent;
+  root.dataset.educationVisible = String(preferences.educationVisible);
   const colour = theme === "light" ? "#f3f5f8" : "#080808";
   document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", theme);
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
@@ -51,7 +54,7 @@ function updateAppearance(animate = false) {
     return;
   }
 
-  // Capture the sidebar in the same snapshot so its colours fade with the page.
+  // The rail keeps its own snapshot so appearance fades stay on the content.
   root.classList.add("appearance-changing");
   const transition = document.startViewTransition(() => applyPreferences(current));
   appearanceTransition = transition;
@@ -77,6 +80,10 @@ export function savePreferences(preferences: Preferences) {
   } catch {
     // The preferences remain usable for the current page.
   }
+}
+
+export function enableEducationForVisit() {
+  if (!current.educationVisible) savePreferences({...current, educationVisible: true});
 }
 
 systemTheme.addEventListener("change", () => {

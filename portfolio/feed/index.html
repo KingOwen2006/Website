@@ -15,9 +15,6 @@
       @media (prefers-color-scheme: light) {
         html:not([data-theme]) { background: #f3f5f8; color-scheme: light; }
       }
-      @media (prefers-reduced-motion: no-preference) {
-        @view-transition { navigation: auto; }
-      }
     </style>
     <meta name="description" content="Original posts from King Owen on X.">
     <link rel="preconnect" href="https://api.fxtwitter.com" crossorigin>
@@ -35,10 +32,6 @@
         document.querySelector('meta[name="color-scheme"]').content = theme;
         document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = colour; });
       }
-      window.addEventListener("pagereveal", (event) => {
-        window.portfolioPageTransition = event.viewTransition ?? null;
-        event.viewTransition?.ready.catch(() => {});
-      }, { once: true });
     </script>
     <script type="module" src="/src/feed-page.ts"></script>
   </head>

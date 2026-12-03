@@ -180,7 +180,14 @@ export function makePost(post: FeedPost, full = false) {
 export async function loadFeed(track: HTMLElement, status: HTMLElement, refresh: () => void) {
   try {
     const cached = readCachedFeedPage();
-    const { posts } = cached?.fresh ? cached.page : await fetchFeedPage().catch((error: unknown) => {
+    if (cached) {
+      track.replaceChildren(...cached.page.posts.slice(0, pageSize).map((post) => makePost(post)));
+      track.hidden = false;
+      status.hidden = true;
+      refresh();
+      if (cached.fresh) return;
+    }
+    const { posts } = await fetchFeedPage().catch((error: unknown) => {
       if (cached) return cached.page;
       throw error;
     });

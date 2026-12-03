@@ -64,7 +64,16 @@ img { display: block; -webkit-user-drag: none; }
 }
 
 .rail-expanded { background: rgb(29 29 30 / 95%); }
-.rail nav { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 16px; }
+.rail nav { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; gap: 16px; }
+.rail-nav-main, .rail-nav-bottom { display: flex; flex-direction: column; gap: 16px; }
+.rail-nav-bottom { margin-block-start: auto; padding-block-start: 16px; }
+.about-row { position: relative; }
+.about-row.about-entering::after {
+  content: ''; position: absolute; z-index: 2; inset: auto 0 0; height: 72px;
+  pointer-events: none; backdrop-filter: blur(5px);
+  mask-image: linear-gradient(transparent, #000);
+  animation: about-blur-clear 820ms ease-out both;
+}
 .rail-selection {
   position: absolute;
   inset: 0 auto auto 0;
@@ -101,7 +110,23 @@ main { margin-inline-start: var(--rail-space); }
 .listing-intro :is(strong, .feed-profile),
 #feed-followers { color: var(--accent-ink, #3783d6); font-weight: 700; }
 .panel { min-height: var(--panel-height); scroll-margin-block: 0; }
-.hero { display: grid; place-items: center; padding: 36px var(--panel-gutter); }
+.hero { position: relative; display: grid; place-items: center; padding: 36px var(--panel-gutter) 92px; }
+.hero-scroll {
+  position: absolute;
+  inset: auto auto 24px 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid color-mix(in srgb, var(--setting-accent, #9dceff) 24%, transparent);
+  border-radius: 50%;
+  color: var(--setting-accent, #9dceff);
+  background: color-mix(in srgb, var(--page-base, #080808) 88%, transparent);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.hero-scroll:hover { border-color: currentColor; background: color-mix(in srgb, currentColor 10%, var(--page-base, #080808)); }
+.hero-scroll svg { width: 22px; height: 22px; }
 .hero-composition { width: min(100%, 877px); }
 .hero-art { position: relative; container-type: inline-size; aspect-ratio: 877 / 464.3; }
 .display-title {
@@ -552,6 +577,7 @@ main { margin-inline-start: var(--rail-space); }
 
 @media (max-height: 550px) and (min-width: 721px) {
   .rail nav { gap: 5px; }
+  .rail-nav-main, .rail-nav-bottom { gap: 5px; }
   .rail { gap: 8px; padding-block: 12px; }
   .rail-item { min-height: 42px; padding-block: 6px; }
 }
@@ -580,6 +606,8 @@ main { margin-inline-start: var(--rail-space); }
     box-shadow: 0 8px 24px #0009;
   }
   .rail nav { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
+  .rail-nav-main, .rail-nav-bottom { display: contents; }
+  .rail-item[data-nav-id="account"] { display: none; }
   .rail-item { justify-content: center; gap: 3px; min-width: 0; min-height: 46px; padding: 3px 1px; flex-direction: column; border-radius: 999px; }
   .rail-item:focus-visible { outline-offset: -3px; }
   .rail-selection { border-radius: 999px; }
@@ -636,26 +664,45 @@ main { margin-inline-start: var(--rail-space); }
 
 @media (prefers-reduced-motion: no-preference) {
   .rail { view-transition-name: site-rail; }
-  .appearance-changing .rail { view-transition-name: none; }
+  .appearance-changing main { view-transition-name: page-content; }
   ::view-transition { background: var(--page-base, #080808); }
   ::view-transition-group(root) { animation: none; }
-  ::view-transition-image-pair(root) { isolation: isolate; }
-  ::view-transition-old(root), ::view-transition-new(root) {
-    animation: page-fade 300ms ease-in-out both;
-    mix-blend-mode: plus-lighter;
+  ::view-transition-old(root) { display: none; }
+  ::view-transition-new(root) { animation: none; }
+  ::view-transition-group(page-content) { animation: none; }
+  ::view-transition-image-pair(page-content) { isolation: isolate; }
+  ::view-transition-old(page-content), ::view-transition-new(page-content) {
+    mix-blend-mode: normal;
   }
-  ::view-transition-old(root) { animation-direction: reverse; }
+  /* Fade in sequence: never blend two different page layouts together. */
+  ::view-transition-old(page-content) { animation: page-fade-out 100ms ease-out both; }
+  ::view-transition-new(page-content) { animation: page-fade-in 220ms 100ms ease-out both; }
   ::view-transition-group(site-rail) { z-index: 1; animation: none; }
   ::view-transition-old(site-rail) { display: none; }
   ::view-transition-new(site-rail) { animation: none; }
+  .hero-scroll { animation: hero-scroll-nudge 2.4s ease-in-out infinite; }
+  .hero-scroll:is(:hover, :focus-visible) { animation-play-state: paused; }
 }
 
-@keyframes page-fade {
+@keyframes page-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes page-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes hero-scroll-nudge {
+  0%, 100% { transform: translateY(-3px); }
+  50% { transform: translateY(4px); }
+}
+@keyframes about-blur-clear {
+  from { opacity: 1; }
+  80%, to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0ms !important; }
   .portrait-iris { transform: none; }
+  .about-row.about-entering::after { display: none; }
 }

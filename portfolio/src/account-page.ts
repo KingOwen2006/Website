@@ -24,7 +24,7 @@ function renderOrder(order: Order) {
     if (url.protocol === 'https:' && url.hostname === 'invoice.stripe.com')
       invoice = `<a href="${esc(url.href)}" target="_blank" rel="noopener">View invoice ↗</a>`
   }
-  return `<article class="account-order"><header><h3>Order ${esc(order.id.slice(-8))}</h3><span class="account-order-status">${order.paid ? 'Paid' : order.status === 'expired' ? 'Expired' : 'Payment pending'}</span></header>
+  return `<article class="account-order"><header><h3>Order ${esc(order.id.slice(-8))}</h3><span class="account-order-status">${order.paid ? 'Paid' : 'Payment pending'}</span></header>
     <time datetime="${date.toISOString()}">${date.toLocaleDateString('en-GB')}</time>
     <ul>${(order.items ?? []).map(item => `<li>${esc(item.name)} × ${item.quantity ?? 1}</li>`).join('')}</ul>
     <footer><strong>${price}</strong>${invoice}${order.status === 'open' ? `<button type="button" data-cancel="${esc(order.id)}">Cancel unpaid checkout</button>` : ''}</footer></article>`

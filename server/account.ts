@@ -1,6 +1,10 @@
 import type {IncomingMessage, ServerResponse} from 'node:http'
 import {AccountError, authenticateCustomer, clerkKey, customerIdFor} from './customer-auth.js'
-import {json, rawBody, stripe} from './shop.js'
+import {json, rawBody, stripe, sanity} from './shop.js'
+import {defineQuery} from 'groq'
+import {parseShippingAddress} from '../shared/shipping.js'
+
+const deliveryCountriesQuery = defineQuery('*[_type == "shopSettings"] | order(_updatedAt desc)[0].shippingCountries')
 
 export async function account(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? '/', 'https://localhost')
@@ -10,13 +14,41 @@ export async function account(req: IncomingMessage, res: ServerResponse) {
     configured: !!(clerkKey() && process.env.CLERK_SECRET_KEY),
   })
   const method = action === 'orders' ? 'GET' : 'POST'
-  if (!['orders', 'portal', 'cancel'].includes(action) || req.method !== method)
+  if (!['orders', 'portal', 'cancel', 'delivery'].includes(action) ||
+      (action === 'delivery' ? !['GET', 'POST'].includes(req.method ?? '') : req.method !== method))
     return json(res, 405, {error: 'Method not allowed'})
-  if (req.method === 'POST' && req.headers.origin !== process.env.SITE_URL)
+  if (req.method === 'POST' && (!process.env.SITE_URL || req.headers.origin !== new URL(process.env.SITE_URL).origin))
     return json(res, 403, {error: 'This request could not be verified.'})
   try {
     const identity = await authenticateCustomer(req)
     const api = stripe()
+    if (action === 'delivery') {
+      const configured = await sanity().fetch<unknown>(deliveryCountriesQuery, {}, {signal: AbortSignal.timeout(8000)})
+      const countries = Array.isArray(configured) && configured.length
+        ? [...new Set(configured.filter((country): country is string => typeof country === 'string' && /^[A-Z]{2}$/.test(country)))] : ['GB']
+      if (!countries.length) throw new AccountError('Delivery countries are being set up. Please try again later.', 503)
+      if (req.method === 'POST') {
+        let body: unknown
+        try { body = JSON.parse((await rawBody(req)).toString()) }
+        catch { throw new AccountError('Enter a valid delivery address.', 400) }
+        const shipping = parseShippingAddress(body, countries)
+        if (!shipping) throw new AccountError('Complete the delivery address and choose a supported country.', 400)
+        const id = await customerIdFor(identity, api, true)
+        if (!id) throw new AccountError('Your account could not be linked.', 409)
+        const {name, ...address} = shipping
+        await api.customers.update(id, {shipping: {name, address}})
+        return json(res, 200, {shipping, countries})
+      }
+      const id = await customerIdFor(identity, api)
+      if (!id) return json(res, 200, {shipping: null, countries})
+      const customer = await api.customers.retrieve(id)
+      if (!('shipping' in customer)) throw new AccountError('Your customer account is unavailable.', 409)
+      const shipping = customer.shipping
+      return json(res, 200, {countries, shipping: shipping?.address ? {
+        name: shipping.name ?? '', line1: shipping.address.line1 ?? '', line2: shipping.address.line2 ?? '',
+        city: shipping.address.city ?? '', state: shipping.address.state ?? '', postal_code: shipping.address.postal_code ?? '', country: shipping.address.country ?? '',
+      } : null})
+    }
     const customer = await customerIdFor(identity, api)
     if (!customer) return json(res, 200, action === 'orders'
       ? {orders: [], hasMore: false} : {error: 'Your billing account becomes available after your first checkout.'})
@@ -25,7 +57,7 @@ export async function account(req: IncomingMessage, res: ServerResponse) {
       if (cursor && !/^cs_[a-zA-Z0-9_]{10,}$/.test(cursor)) return json(res, 400, {error: 'Invalid page'})
       const sessions = await api.checkout.sessions.list({customer, limit: 20,
         ...(cursor ? {starting_after: cursor} : {}), expand: ['data.line_items', 'data.invoice']})
-      const orders = sessions.data.map(session => ({
+      const orders = sessions.data.filter(session => session.status !== 'expired').map(session => ({
         id: session.id, created: session.created, total: session.amount_total, currency: session.currency,
         status: session.status, paid: session.payment_status === 'paid',
         items: session.line_items?.data.map(item => ({name: item.description, quantity: item.quantity})),

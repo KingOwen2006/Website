@@ -26,7 +26,7 @@ export async function handlePublicEducation(req: IncomingMessage, res: ServerRes
       dataset: process.env.SANITY_DATASET || process.env.VITE_SANITY_DATASET || 'production',
       apiVersion: process.env.SANITY_API_VERSION || process.env.VITE_SANITY_API_VERSION || '2025-01-01',
       perspective: 'published',
-      useCdn: false,
+      useCdn: true,
     })
     const params = query === educationUnitQuery ? {chapterSlug, unitSlug} : {}
     const result = await client.fetch(query, params, {signal: AbortSignal.timeout(8500)})
@@ -37,7 +37,10 @@ export async function handlePublicEducation(req: IncomingMessage, res: ServerRes
 }
 
 function json(res: ServerResponse, status: number, payload: unknown) {
-  res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8'})
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': status === 200 ? 'public, max-age=0, s-maxage=30, stale-while-revalidate=60' : 'no-store',
+  })
   res.end(JSON.stringify(payload))
 }
 
