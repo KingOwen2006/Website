@@ -22,7 +22,9 @@ export function createUnitMedia(projectId: string, dataset: string) {
   function image(value: UnitImage | null | undefined, width: number, fallbackAlt = "") {
     const src = imageUrl(value?.url, width);
     if (!src) return "";
-    return `<img src="${escapeHTML(src)}" alt="${escapeHTML(value?.alt || fallbackAlt)}" loading="lazy" draggable="false">`;
+    const widths = [...new Set([320, 640, 960, width])].filter(candidate => candidate <= width).sort((a, b) => a - b);
+    const srcset = widths.map(candidate => `${escapeHTML(imageUrl(value?.url, candidate)!)} ${candidate}w`).join(', ');
+    return `<img src="${escapeHTML(src)}" srcset="${srcset}" sizes="(max-width: 720px) calc(100vw - 48px), (max-width: 1200px) calc(100vw - 176px), 1000px" alt="${escapeHTML(value?.alt || fallbackAlt)}" loading="lazy" decoding="async" draggable="false">`;
   }
 
   function caption(value: string | undefined) {

@@ -1,75 +1,13 @@
-import { educationQuery, educationUnitQuery } from "./education-queries";
 import { escapeHTML, toHTML, type PortableTextOptions } from "@portabletext/to-html";
 import { countWords, splitSections, type BodyBlock } from "./education-sections";
 import { bindUnitMedia, createUnitMedia, unitEmbed, legacySketchfabEmbed } from "./education-media";
 import "./education-media.css";
 import { element } from "./navigation";
-import {sessionCache} from './session-cache';
+import {educationData, chapterCacheMaxAge, type Chapter, type Unit} from './education-data';
 
 const projectId = import.meta.env.VITE_SANITY_PROJECT_ID || "bxr88bn5";
 const dataset = import.meta.env.VITE_SANITY_DATASET || "production";
-const apiVersion = (import.meta.env.VITE_SANITY_API_VERSION || "2025-01-01").replace(/^v/, "");
-const sameOrigin = import.meta.env.VITE_EDUCATION_SAME_ORIGIN === "true" ||
-  ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-const apiHost = sameOrigin ? `${location.origin}/api/sanity-public` : `https://${projectId}.apicdn.sanity.io`;
-const chapterCacheKey = `portfolio-education:${projectId}:${dataset}:${apiVersion}:v1`;
-const chapterCacheMaxAge = 2 * 60 * 1000;
-const unitCache = sessionCache<BodyBlock[]>(`${chapterCacheKey}:units`, chapterCacheMaxAge,
-  (value): value is BodyBlock[] => Array.isArray(value) && value.every((block) =>
-    block && typeof block === 'object' && typeof block._type === 'string'));
-
-async function fetchEducation<T>(query: string, params: Record<string, string>, signal: AbortSignal): Promise<T> {
-  const url = new URL(`${apiHost}/v${apiVersion}/data/query/${encodeURIComponent(dataset)}`);
-  url.searchParams.set("query", query);
-  url.searchParams.set("perspective", "published");
-  url.searchParams.set("returnQuery", "false");
-  for (const [name, value] of Object.entries(params)) {
-    url.searchParams.set(`$${name}`, JSON.stringify(value));
-  }
-  const response = await fetch(url, { credentials: "omit", signal });
-  if (!response.ok) throw new Error(`Education request failed (${response.status})`);
-  const body = await response.json();
-  return body.result as T;
-}
-
-type Unit = {
-  title: string;
-  slug: string;
-  summary: string | null;
-  gradeSlugs: string[];
-  thumbnail: { url: string | null; alt: string | null } | null;
-};
-type Chapter = {
-  title: string;
-  slug: string;
-  subtitle: string | null;
-  summary: string | null;
-  dateRange: string | null;
-  units: Unit[];
-};
-
-function readCachedChapters() {
-  try {
-    const snapshot = JSON.parse(sessionStorage.getItem(chapterCacheKey) ?? "null") as {
-      savedAt: number;
-      chapters: Chapter[];
-    } | null;
-    if (snapshot && Number.isFinite(snapshot.savedAt) && Array.isArray(snapshot.chapters) &&
-        snapshot.chapters.every((chapter) => typeof chapter?.slug === "string" && Array.isArray(chapter.units) &&
-          chapter.units.every((unit) => typeof unit?.slug === "string" && typeof unit.title === "string" &&
-            Array.isArray(unit.gradeSlugs)))) return snapshot;
-  } catch {
-    // Use Sanity when the browser has no usable cache.
-  }
-}
-
-function cacheChapters(chapters: Chapter[]) {
-  try {
-    sessionStorage.setItem(chapterCacheKey, JSON.stringify({ savedAt: Date.now(), chapters }));
-  } catch {
-    // The listing still works if browser storage is unavailable.
-  }
-}
+const data = educationData();
 
 const { imageUrl: sanityImage, figure, imageGroup, comparison } = createUnitMedia(projectId, dataset);
 
@@ -214,6 +152,13 @@ function chapterYear(chapter: Chapter) {
   return { label: match ? `Year ${match[1]}` : chapter.title, number: match ? Number(match[1]) : Infinity };
 }
 
+for (const event of ['pointerover', 'focusin', 'pointerdown'] as const) {
+  postList.addEventListener(event, event => {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href*="#post/"]') : null;
+    if (link) data.preloadRoute(link.hash);
+  });
+}
+
 search.addEventListener("input", renderListing);
 grade.addEventListener("change", renderListing);
 
@@ -318,20 +263,10 @@ async function syncRoute() {
   articleBody.setAttribute("aria-busy", "true");
   wordCount.hidden = true;
   articleTitle.focus();
-  const cachedBody = unitCache.get(href);
-  if (cachedBody) {
-    request.blocks = cachedBody;
-    renderArticle(cachedBody, href, section);
-    return;
-  }
   try {
-    const result = await fetchEducation<{ body: BodyBlock[] | null } | null>(
-      educationUnitQuery, { chapterSlug: entry.chapter.slug, unitSlug: entry.unit.slug },
-      AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-    );
+    const blocks = await data.unit(entry.chapter.slug, entry.unit.slug);
     if (active !== request || controller.signal.aborted) return;
-    request.blocks = result?.body ?? [];
-    unitCache.set(href, request.blocks);
+    request.blocks = blocks;
     renderArticle(request.blocks, href, location.hash.split("/")[3]);
   } catch {
     if (active === request && !controller.signal.aborted) {
@@ -354,15 +289,14 @@ function showChapters(chapters: Chapter[]) {
 }
 
 export async function loadEducation() {
-  const cached = readCachedChapters();
+  const cached = data.readListing();
+  data.preloadRoute(location.hash);
   try {
     if (cached) {
       await showChapters(cached.chapters);
       if (Date.now() - cached.savedAt < chapterCacheMaxAge) return;
     }
-    const chapters = await fetchEducation<Chapter[]>(educationQuery, {}, AbortSignal.timeout(10000));
-    if (!Array.isArray(chapters)) throw new Error("Invalid Education listing");
-    cacheChapters(chapters);
+    const chapters = await data.listing();
     if (!cached || JSON.stringify(cached.chapters) !== JSON.stringify(chapters)) {
       await showChapters(chapters);
     }

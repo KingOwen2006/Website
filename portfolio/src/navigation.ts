@@ -58,6 +58,16 @@ export function mountNavigation(page: Page) {
     '<div class="rail-nav-main">' + navItems.filter(item => !footer(item.id)).map(linkMarkup).join('') + '</div>' +
     '<div class="rail-nav-bottom"><div class="rail-divider" aria-hidden="true"></div>' + navItems.filter(item => footer(item.id)).map(linkMarkup).join('') + '</div>';
   const educationLink = navigation.querySelector<HTMLAnchorElement>('[data-nav-id="education"]')!;
+  // Warm only after intent; do not download every article on the homepage.
+  let educationWarmup: Promise<unknown> | undefined;
+  const warmEducation = () => {
+    if ('connection' in navigator && (navigator.connection as {saveData?: boolean})?.saveData) return;
+    educationWarmup ??= import('./education-data').then(({educationData}) => educationData().listing())
+      .catch(() => { educationWarmup = undefined; });
+  };
+  educationLink.addEventListener('pointerenter', warmEducation);
+  educationLink.addEventListener('focus', warmEducation);
+  educationLink.addEventListener('pointerdown', warmEducation);
   educationLink.hidden = document.documentElement.dataset.educationVisible !== 'true';
 
   const selection = element<HTMLElement>(".rail-selection");

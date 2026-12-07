@@ -20,7 +20,8 @@ export const educationQuery = defineQuery(`
 `);
 
 export const educationUnitQuery = defineQuery(`
-  *[_type == "unit" && slug.current == $unitSlug && chapter->slug.current == $chapterSlug &&
+  *[_type == "unit" && slug.current == $unitSlug &&
+    chapter._ref in *[_type == "chapter" && slug.current == $chapterSlug]._id &&
     coalesce(status, "published") == "published" &&
     coalesce(visibility, "public") == "public" && !defined(trashedAt)
   ][0] {
