@@ -42,13 +42,3 @@ form.addEventListener("change", () => {
     educationVisible: values.get('educationVisible') === 'on',
   });
 });
-
-for (const [id, action] of [['settings-security', 'openSecurity'], ['settings-delivery', 'openDelivery']] as const) {
-  element<HTMLButtonElement>(`#${id}`).addEventListener('click', async event => {
-    const button = event.currentTarget as HTMLButtonElement;
-    button.disabled = true;
-    try { await (await import('./settings-account'))[action](); }
-    catch { element('#settings-account-status').textContent = 'Account settings could not load. Please try again.'; }
-    finally { button.disabled = false; }
-  });
-}

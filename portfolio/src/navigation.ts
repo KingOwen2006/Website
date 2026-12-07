@@ -17,12 +17,10 @@ const navItems = [
   { id: "projects", label: "Projects", icon: "apps" },
   { id: "education", label: "Education", icon: "education" },
   { id: "feed", label: "Feed", icon: "cards" },
-  { id: "shop", label: "Shop", icon: "shop" },
-  { id: "account", label: "Account", icon: "profile" },
   { id: "settings", label: "Settings", icon: "tools" },
 ];
 
-type Page = "home" | "education" | "feed" | "settings" | "shop" | "account";
+type Page = "home" | "education" | "feed" | "settings";
 const railHandoffKey = "portfolio-rail-handoff";
 
 function takeRailHandoff(): { from: Page; expanded: boolean } | undefined {
@@ -32,7 +30,7 @@ function takeRailHandoff(): { from: Page; expanded: boolean } | undefined {
     if (!stored || URL.parse(document.referrer)?.origin !== location.origin) return;
     const { from, to, time, expanded } = JSON.parse(stored);
     if (to === location.pathname && Date.now() - time < 15000 &&
-      (from === "home" || from === "education" || from === "feed" || from === "settings" || from === "shop" || from === "account")) {
+      (from === "home" || from === "education" || from === "feed" || from === "settings")) {
       return { from, expanded: expanded === true };
     }
   } catch {
@@ -47,13 +45,13 @@ export function mountNavigation(page: Page) {
   const navigation = element("#site-navigation");
   toggle.innerHTML = icon("drawer");
   const linkMarkup = ({ id, label, icon: name }: typeof navItems[number]) => {
-    const href = id === "education" || id === "feed" || id === "settings" || id === "shop" || id === "account" ? `/${id}/` : `${page === "home" ? "" : "/"}#${id}`;
+    const href = id === "education" || id === "feed" || id === "settings" ? `/${id}/` : `${page === "home" ? "" : "/"}#${id}`;
     const current = id === page ? 'aria-current="page"' : "";
     return `<a class="rail-item" data-nav-id="${id}" href="${href}" aria-label="${label}" ${current}>
         ${icon(name)}<span class="nav-label">${label}</span>
       </a>`;
   };
-  const footer = (id: string) => id === 'account' || id === 'settings';
+  const footer = (id: string) => id === 'settings';
   navigation.innerHTML = '<span class="rail-selection" aria-hidden="true" hidden></span>' +
     '<div class="rail-nav-main">' + navItems.filter(item => !footer(item.id)).map(linkMarkup).join('') + '</div>' +
     '<div class="rail-nav-bottom"><div class="rail-divider" aria-hidden="true"></div>' + navItems.filter(item => footer(item.id)).map(linkMarkup).join('') + '</div>';

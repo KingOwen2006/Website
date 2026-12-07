@@ -20,13 +20,9 @@
     "clean:summaries": "tsx --env-file=.env scripts/clean-unit-summaries.ts",
     "migrate:embeds": "tsx --env-file=.env scripts/migrate-embeds-to-sanity.ts",
     "group:images": "tsx --env-file=.env scripts/group-unit-images.ts",
-    "backfill:editorial": "tsx --env-file=.env scripts/backfill-editorial-fields.ts",
-    "stripe:local": "node scripts/stripe-local.mjs",
-    "dev:local-shop": "npm run dev --prefix portfolio -- --host 127.0.0.1 --port 5173 --strictPort",
-    "test:local-payments": "tsx --test tests/localPayments.test.ts"
+    "backfill:editorial": "tsx --env-file=.env scripts/backfill-editorial-fields.ts"
   },
   "dependencies": {
-    "@clerk/backend": "^3.33.1",
     "@portabletext/react": "^8.0.1",
     "@sanity/client": "^8.5.0",
     "@sanity/image-url": "^2.1.1",
@@ -35,7 +31,6 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.18.3",
-    "stripe": "^23.2.0",
     "three": "^0.185.1"
   },
   "devDependencies": {

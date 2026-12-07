@@ -1,8 +1,6 @@
 import {test, type TestContext} from 'node:test'
 import assert from 'node:assert/strict'
-import type {ServerResponse} from 'node:http'
 import {sessionCache} from '../portfolio/src/session-cache'
-import {json} from '../server/shop'
 
 const number = (value: unknown): value is number => typeof value === 'number'
 function installStorage(t: TestContext, value: unknown) {
@@ -37,15 +35,4 @@ test('blocked browser storage never prevents reading cached content', (t) => {
   const cache = sessionCache('blocked', 1000, number)
   cache.set('post', 42)
   assert.equal(cache.get('post'), 42)
-})
-
-test('only successful explicitly public catalog responses may enter the CDN cache', () => {
-  const headers: Record<string, string>[] = []
-  const response = {writeHead(_status: number, value: Record<string, string>) {headers.push(value)}, end() {}} as unknown as ServerResponse
-  json(response, 200, {orders: []})
-  json(response, 200, {products: []}, true)
-  json(response, 502, {error: 'Unavailable'}, true)
-  assert.equal(headers[0]['Cache-Control'], 'no-store')
-  assert.match(headers[1]['Cache-Control'], /s-maxage=30/)
-  assert.equal(headers[2]['Cache-Control'], 'no-store')
 })
