@@ -19,7 +19,7 @@ function localDb() {
   return local
 }
 async function sqlClient() {
-  const url = process.env.ADMIN_DATABASE_URL || process.env.DATABASE_URL
+  const url = process.env.ADMIN_DATABASE_URL || process.env.Admin_DATABASE_URL || process.env.DATABASE_URL
   if (!url) return null
   const sql = neon(url)
   ready ??= sql`CREATE TABLE IF NOT EXISTS admin_login_attempts (key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires BIGINT NOT NULL, alert_claim BIGINT NOT NULL DEFAULT 0, alerted INTEGER NOT NULL DEFAULT 0)`.catch((error: unknown) => {ready = undefined; throw error})
