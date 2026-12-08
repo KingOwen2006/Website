@@ -44,9 +44,19 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   })
   const payload = (await response.json().catch(() => ({}))) as T & {error?: string}
   if (!response.ok) {
-    throw new Error(payload.error || `Request failed (${response.status})`)
+    throw new ApiError(payload.error || `Request failed (${response.status})`, Number(response.headers.get('Retry-After')) || 0)
   }
   return payload
+}
+
+export class ApiError extends Error {
+  constructor(message: string, readonly retryAfter = 0) {super(message)}
+}
+export function getAuthConfig() {
+  return request<{mode: 'google' | 'password'; publishableKey?: string}>('/api/auth/config')
+}
+export function exchangeGoogleToken(token: string) {
+  return request<{ok: true}>('/api/auth/login', {method: 'POST', headers: {Authorization: `Bearer ${token}`}, body: '{}'})
 }
 
 export function login(password: string) {

@@ -1,4 +1,4 @@
-import {handleLogin, handleLogout, handleMe} from './auth.js'
+import {handleLogin, handleLogout, handleMe, handleAuthConfig} from './auth.js'
 import {
   handleAsset,
   handleAssets,
@@ -31,6 +31,7 @@ export function matchRoute(
 ): {handler: ApiHandler; query: Record<string, string>} | null {
   const path = url.split('?')[0]
   const query = searchParams(url)
+  if (method === 'GET' && path === '/api/auth/config') return {handler: handleAuthConfig, query}
   if (method === 'GET' && path === '/api/orders') return {handler: handleOrders, query}
   if ((method === 'POST' || method === 'GET') && path === '/api/orders/mail') return {handler: handleMailSettings, query}
   if (method === 'POST' && path === '/api/orders/test-email') return {handler: handleMailTest, query}
