@@ -68,6 +68,15 @@ export function mountNavigation(page: Page) {
   educationLink.addEventListener('pointerenter', warmEducation);
   educationLink.addEventListener('focus', warmEducation);
   educationLink.addEventListener('pointerdown', warmEducation);
+  const feedLink = navigation.querySelector<HTMLAnchorElement>('[data-nav-id="feed"]')!;
+  const warmFeed = () => {
+    if ('connection' in navigator && (navigator.connection as {saveData?: boolean})?.saveData) return;
+    void import('./feed').then(({fetchFeedPage, fetchFollowerCount}) =>
+      Promise.allSettled([fetchFeedPage(), fetchFollowerCount()])).catch(() => {});
+  };
+  feedLink.addEventListener('pointerenter', warmFeed);
+  feedLink.addEventListener('focus', warmFeed);
+  feedLink.addEventListener('pointerdown', warmFeed);
   educationLink.hidden = document.documentElement.dataset.educationVisible !== 'true';
 
   const selection = element<HTMLElement>(".rail-selection");

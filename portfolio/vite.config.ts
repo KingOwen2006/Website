@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 import { fileURLToPath } from "node:url";
 import { catalog, checkout, status, webhook } from "../server/shop";
 import { account } from "../server/account";
+import {feedApi} from './feed-api-plugin';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_SANITY_");
@@ -21,10 +22,14 @@ export default defineConfig(({ mode }) => {
     },
   };
   return {
-    plugins: [{
+    plugins: [feedApi(), {
       name: "shop-api",
       configureServer(server) {
         process.env.LOCAL_SHOP_SERVER = 'true';
+        server.httpServer?.once('listening', () => {
+          const address = server.httpServer?.address();
+          if (address && typeof address !== 'string') process.env.SITE_URL = `http://127.0.0.1:${address.port}`;
+        });
         const config = loadEnv(mode, fileURLToPath(new URL("../", import.meta.url)), "");
         for (const key of ["ALLOW_LOCAL_LIVE_PAYMENTS", "SANITY_API_TOKEN", "SANITY_PROJECT_ID", "SANITY_DATASET", "STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "SITE_URL", "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"]) {
           if (!process.env[key] && config[key]) process.env[key] = config[key];

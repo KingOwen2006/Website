@@ -82,11 +82,11 @@
 [data-theme="light"] :is(.feed-card, .feed-list .feed-timeline-post, .education-ghost) { background: #f6f8fb; border-color: var(--settings-line); }
 [data-theme="light"] .ghost-shape { background: #172b4a1d; }
 @supports (appearance: base-select) {
-  [data-theme="light"] #education-grade::picker(select) { background: #fff; color: #171d27; border-color: var(--settings-line); }
-  [data-theme="light"] #education-grade option:is(:hover, :focus-visible, :checked) { background: var(--settings-hover); color: inherit; }
+  [data-theme="light"] :is(#education-grade, #shop-category)::picker(select) { background: #fff; color: #171d27; border-color: var(--settings-line); }
+  [data-theme="light"] :is(#education-grade, #shop-category) option:is(:hover, :focus-visible, :checked) { background: var(--settings-hover); color: inherit; }
 }
 [data-accent] .education-article { --article-accent: var(--setting-accent); }
-[data-accent] .feed-card-footer a, [data-accent] #education-grade option::checkmark { color: var(--setting-accent); }
+[data-accent] .feed-card-footer a, [data-accent] :is(#education-grade, #shop-category) option::checkmark { color: var(--setting-accent); }
 [data-accent] .feed-filter-menu input { accent-color: var(--setting-accent); }
 [data-accent]:not([data-accent="blue"]) .rail-selection { background: color-mix(in srgb, var(--setting-accent) 25%, var(--settings-surface)); }
 

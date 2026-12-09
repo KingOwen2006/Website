@@ -4,6 +4,7 @@ import './account.css'
 import {element, mountNavigation} from './navigation'
 import {accountFetch, loadCustomerAccount} from './customer-auth'
 import {escapeHTML as esc} from '@portabletext/to-html'
+import {accountReturn} from './account-return'
 
 mountNavigation('account')
 const status = element('#account-status')
@@ -74,16 +75,19 @@ element('#account-billing').addEventListener('click', async event => {
 async function start() {
   try {
     const clerk = await loadCustomerAccount()
+    const returnTo = accountReturn(location.search)
     if (!clerk.user) {
-      status.textContent = 'Sign in or create an account to view your orders.'
+      status.textContent = returnTo.startsWith('/shop/') ? 'Sign in to continue. Your basket is saved.' : 'Sign in to view your orders.'
       const host = element<HTMLDivElement>('#account-sign-in')
+      const returnQuery = returnTo.startsWith('/shop/') ? `&returnTo=${encodeURIComponent(returnTo)}` : ''
       if (new URLSearchParams(location.search).has('sign-up')) {
-        clerk.mountSignUp(host, {routing: 'hash', signInUrl: '/account/', forceRedirectUrl: '/account/'})
+        clerk.mountSignUp(host, {routing: 'hash', signInUrl: returnQuery ? `/account/?${returnQuery.slice(1)}` : '/account/', forceRedirectUrl: returnTo})
       } else {
-        clerk.mountSignIn(host, {routing: 'hash', signUpUrl: '/account/?sign-up=1', forceRedirectUrl: '/account/'})
+        clerk.mountSignIn(host, {routing: 'hash', signUpUrl: `/account/?sign-up=1${returnQuery}`, forceRedirectUrl: returnTo})
       }
       return
     }
+    if (returnTo.startsWith('/shop/')) {location.replace(returnTo); return}
     element('#account-dashboard').hidden = false
     element('#account-email').textContent = clerk.user.primaryEmailAddress?.emailAddress ?? ''
     element('#account-sign-out').addEventListener('click', () => void clerk.signOut({redirectUrl: '/account/'}))

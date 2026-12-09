@@ -28,5 +28,7 @@ const icons = {
 await mkdir(directory, { recursive: true });
 await Promise.all(Object.entries(icons).map(([name, Component]) => writeFile(
   new URL(`${name}.svg`, directory),
-  renderToStaticMarkup(createElement(Component, { size: 30, color: "white", xmlns: "http://www.w3.org/2000/svg" })),
+  // The kit supplies an outlined cap; fill its existing closed shapes for this navigation.
+  renderToStaticMarkup(createElement(Component, { size: 30, color: "white", xmlns: "http://www.w3.org/2000/svg" }))
+    .replace(/<path /g, name === 'education' ? '<path fill="white" ' : '<path '),
 )));

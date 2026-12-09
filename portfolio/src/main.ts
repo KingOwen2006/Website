@@ -103,29 +103,24 @@ const sections = [...document.querySelectorAll<HTMLElement>("main > section")];
 
 function showDetails() {
   const hash = location.hash;
+  if (hash === '#shop') { location.replace('/shop/'); return; }
   if (hash === "#education") {
     location.replace("/education/");
     return;
   }
   const [section, id] = hash.slice(1).split("/");
   const card = section === "project" ? projects.find((entry) => entry.id === id) : undefined;
-  if (hash !== "#shop" && !card) {
+  if (!card) {
     if (dialog.open) dialog.close();
     return;
   }
 
-  dialogBody.innerHTML = card ? `
+  dialogBody.innerHTML = `
     <div class="dialog-art artwork-${card.artwork}" aria-hidden="true">${artwork(card.artwork)}</div>
     <div class="detail-copy">
       <h2 id="detail-title">${card.title}</h2>
       <p>${card.description}</p>
       ${card.link ? `<a class="detail-link" href="${card.link.href}">${card.link.label}</a>` : ""}
-    </div>
-  ` : `
-    <div class="detail-copy shop-copy">
-      <h2 id="detail-title">Shop</h2>
-      <p>No products are listed yet.</p>
-      <a class="detail-link" href="#project/3d-printing">Explore 3D printing</a>
     </div>
   `;
 

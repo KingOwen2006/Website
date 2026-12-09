@@ -96,7 +96,7 @@ img { display: block; -webkit-user-drag: none; }
   text-align: left;
   transition: background-color 160ms ease;
 }
-.rail-toggle { min-height: 30px; padding-block: 0; }
+.rail-toggle { min-height: 50px; padding: 10px 12px; }
 .rail-item .ui-icon { flex: none; }
 .rail-item:is(:hover, :focus-visible) { background: #232324; }
 .rail-item[aria-current] { background: #2e2e30; }
@@ -170,6 +170,7 @@ main { margin-inline-start: var(--rail-space); }
 .listing-content .display-title { width: fit-content; margin: 0 auto 20px; }
 .listing-intro, .education-status { text-align: center; color: #d2d2d4; }
 .education-status:not(:empty) { margin-top: 16px; }
+.education-retry { margin-inline-start: 8px; cursor: pointer; font: inherit; }
 .education-status:has(+ [aria-busy="true"]),
 .showcase-content:has(.feed-ghost-track) .feed-meta {
   position: absolute;
@@ -198,14 +199,14 @@ main { margin-inline-start: var(--rail-space); }
 .listing-filters > label { grid-column: 1; grid-row: 1; align-self: end; color: #d2d2d4; font-size: .875rem; font-weight: 600; }
 .listing-filters > label[for="education-grade"] { grid-column: 2; }
 .listing-filters > :is(input, select, details) { grid-row: 2; min-width: 0; }
-.listing-filters > :is(input, select), .feed-filter summary { min-height: 46px; padding: 8px 14px; border: 1px solid #363940; border-radius: 14px; background: #17181c; color: inherit; font: inherit; }
+.listing-filters > :is(input, select), .feed-filter summary { min-height: 48px; padding: 10px 14px; border: 1px solid #363940; border-radius: 14px; background: #17181c; color: inherit; font: inherit; }
 .listing-filters > :is(input, select):focus-visible, .feed-filter summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .listing-filters > select, .feed-filter summary { cursor: pointer; font-weight: 600; }
 .listing-filters > select:hover, .feed-filter summary:hover { border-color: #5b6577; }
 @supports (appearance: base-select) {
-  #education-grade, #education-grade::picker(select) { appearance: base-select; }
-  #education-grade { justify-content: space-between; }
-  #education-grade::picker-icon {
+  :is(#education-grade, #shop-category), :is(#education-grade, #shop-category)::picker(select) { appearance: base-select; }
+  :is(#education-grade, #shop-category) { align-items: center; justify-content: space-between; gap: 12px; text-align: start; line-height: 1.4; }
+  :is(#education-grade, #shop-category)::picker-icon {
     content: "";
     width: 8px;
     height: 8px;
@@ -214,12 +215,13 @@ main { margin-inline-start: var(--rail-space); }
     border-bottom: 2px solid #aeb6c5;
     rotate: 45deg;
   }
-  #education-grade:open::picker-icon { rotate: 225deg; }
-  #education-grade::picker(select) { margin-top: 7px; padding: 6px; border: 1px solid #424650; border-radius: 15px; background: #22242a; color: #f5f7fa; box-shadow: 0 14px 30px #0009; }
-  #education-grade option { min-height: 40px; padding: 8px 10px; gap: 10px; border-radius: 9px; }
-  #education-grade option:hover, #education-grade option:focus-visible { background: #343842; }
-  #education-grade option:checked { background: #303e50; color: #d5e9ff; }
-  #education-grade option::checkmark { color: #9dceff; }
+  :is(#education-grade, #shop-category):open::picker-icon { rotate: 225deg; }
+  :is(#education-grade, #shop-category)::picker(select) { margin-top: 7px; padding: 12px; border: 1px solid var(--settings-line); border-radius: 16px; background: var(--settings-surface); color: inherit; box-shadow: 0 14px 30px #0009; }
+  :is(#education-grade, #shop-category) option { display: flex; align-items: center; justify-content: flex-start; min-height: 44px; margin: 0; padding: 10px 12px; gap: 12px; border-radius: 9px; text-align: start; }
+  :is(#education-grade, #shop-category) option + option { margin-block-start: 6px; }
+  :is(#education-grade, #shop-category) option:hover, :is(#education-grade, #shop-category) option:focus-visible { background: var(--settings-hover); }
+  :is(#education-grade, #shop-category) option:checked { background: var(--settings-hover); color: inherit; }
+  :is(#education-grade, #shop-category) option::checkmark { order: 1; margin-inline-start: auto; color: #9dceff; }
 }
 .education-post-group + .education-post-group { margin-top: clamp(28px, 5vw, 52px); }
 .education-post-group > h2 { margin-bottom: 14px; color: #d6dae3; font-size: 1.2rem; font-weight: 700; }
@@ -496,11 +498,12 @@ main { margin-inline-start: var(--rail-space); }
 .feed-filter summary::-webkit-details-marker { display: none; }
 .feed-filter[open] summary { background: #30333c; border-color: #606777; }
 .feed-filter[open] summary::after { transform: translateY(2px) rotate(225deg); }
-.feed-filter-menu { position: absolute; inset: calc(100% + 9px) 0 auto auto; width: min(240px, calc(100vw - 40px)); padding: 10px; border: 1px solid #454750; border-radius: 18px; background: #24252a; box-shadow: 0 12px 32px #0008; }
-.feed-filter-menu fieldset { min-width: 0; margin: 0; padding: 5px 0; border: 0; }
-.feed-filter-menu legend { padding-inline: 10px; color: #c5c7ce; font-size: .875rem; font-weight: 700; }
-.feed-filter-menu label { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 38px; padding-inline: 10px; border-radius: 10px; cursor: pointer; }
-.feed-filter-menu label:has(:checked), .feed-filter-menu label:hover { background: #363942; }
+.feed-filter-menu { position: absolute; inset: calc(100% + 9px) 0 auto auto; width: min(260px, calc(100vw - 40px)); padding: 12px; border: 1px solid var(--settings-line); border-radius: 16px; background: var(--settings-surface); box-shadow: 0 12px 32px #0008; }
+.feed-filter-menu fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.feed-filter-menu legend { padding: 6px 12px 12px; color: #c5c7ce; font-size: .875rem; font-weight: 700; }
+.feed-filter-menu label { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 44px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.feed-filter-menu label + label { margin-block-start: 6px; }
+.feed-filter-menu label:has(:checked), .feed-filter-menu label:hover { background: var(--settings-hover); }
 .feed-filter-menu input { accent-color: #9dceff; }
 .feed-page .listing-content { container-type: inline-size; }
 .feed-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(15px, 2.6vw, 28px); }

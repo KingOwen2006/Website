@@ -1,12 +1,19 @@
+import {sessionCache} from './session-cache';
+
 const handle = "KingOwenFYI";
 const accountId = "1977344238292455425";
 const pageSize = 12;
-// FxTwitter currently resolves this account by its numeric ID.
-const profileUrl = `https://api.fxtwitter.com/2/profile/id:${accountId}`;
-const timelineUrl = `${profileUrl}/statuses`;
+const profileUrl = '/api/feed?kind=profile';
+const timelineUrl = '/api/feed?kind=timeline';
 const countFormat = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 });
 const timelineCacheKey = `portfolio-feed:${accountId}:v1`;
 const timelineCacheMaxAge = 2 * 60 * 1000;
+const pageCache = sessionCache<unknown>(`portfolio-feed-pages:${accountId}:v1`, timelineCacheMaxAge,
+  (value): value is unknown => Array.isArray(record(value)?.results), 20);
+const followerCache = sessionCache<number>(`portfolio-followers:${accountId}:v1`, 5 * 60 * 1000,
+  (value): value is number => count(value) !== undefined, 1);
+const pendingPages = new Map<string, Promise<FeedPage>>();
+let pendingFollowers: Promise<number | undefined> | undefined;
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" ? value as Record<string, unknown> : undefined;
@@ -63,10 +70,16 @@ function parsePost(value: unknown): FeedPost | undefined {
 }
 
 export async function fetchFollowerCount() {
-  const response = await fetch(profileUrl, { credentials: "omit", cache: "no-cache", signal: AbortSignal.timeout(10000) });
-  if (!response.ok) throw new Error(`FxTwitter returned ${response.status}`);
-  const profile = record(record(await response.json())?.user);
-  return count(profile?.followers);
+  const cached = followerCache.get('profile');
+  if (cached !== undefined) return cached;
+  pendingFollowers ??= (async () => {
+    const response = await fetch(profileUrl, { credentials: "omit", signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error(`FxTwitter returned ${response.status}`);
+    const followers = count(record(record(await response.json())?.user)?.followers);
+    if (followers !== undefined) followerCache.set('profile', followers);
+    return followers;
+  })().finally(() => {pendingFollowers = undefined;});
+  return pendingFollowers;
 }
 
 function parseFeedPage(value: unknown) {
@@ -94,14 +107,24 @@ export function readCachedFeedPage() {
 }
 
 export async function fetchFeedPage(cursor?: string): Promise<FeedPage> {
-  const url = new URL(timelineUrl);
-  url.searchParams.set("count", cursor ? "100" : "40");
-  if (cursor) url.searchParams.set("cursor", cursor);
+  const key = cursor || 'first';
+  const cached = pageCache.get(key);
+  if (cached) return parseFeedPage(cached);
+  const existing = pendingPages.get(key);
+  if (existing) return existing;
+  const request = loadPage(cursor).finally(() => {pendingPages.delete(key);});
+  pendingPages.set(key, request);
+  return request;
+}
+
+async function loadPage(cursor?: string): Promise<FeedPage> {
+  const url = `${timelineUrl}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
   const response = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(10000) });
   const empty = response.status === 404 || response.status === 204;
   if (!empty && !response.ok) throw new Error(`FxTwitter returned ${response.status}`);
   const timeline: unknown = empty ? { results: [] } : await response.json();
   const page = parseFeedPage(timeline);
+  pageCache.set(cursor || 'first', timeline);
   if (!cursor) {
     try {
       if (page.posts.length) sessionStorage.setItem(timelineCacheKey, JSON.stringify({ savedAt: Date.now(), timeline }));

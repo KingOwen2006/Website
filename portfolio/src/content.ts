@@ -44,7 +44,7 @@ export const projects: Card[] = [
     category: "cars",
     title: "BMW E30",
     summary: "A blue BMW E30, modelled in 3D.",
-    description: "The model at the centre of this portfolio. The front three-quarter view shows the E30’s twin headlamps, boxy bodywork and rear spoiler.",
+    description: "I modelled this BMW E30 in Blender. It’s the car shown at the top of this site.",
     artwork: "car",
   },
   {
@@ -62,7 +62,7 @@ export const projects: Card[] = [
     summary: "Taking a digital model from Blender to a physical print.",
     description: "3D printing is one of the ways I finish my models. I build the geometry in Blender and use Bambu Lab tools when preparing a physical print.",
     artwork: "print",
-    link: { href: "#shop", label: "Browse the shop" },
+    link: { href: "/shop/", label: "Browse the shop" },
   },
   {
     id: "portfolio-website",

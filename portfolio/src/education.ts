@@ -272,7 +272,8 @@ async function syncRoute() {
     if (active === request && !controller.signal.aborted) {
       articleBody.replaceChildren();
       articleBody.setAttribute("aria-busy", "false");
-      articleStatus.textContent = "Couldn’t load this post. Go back and open it again.";
+      articleStatus.textContent = "Couldn’t load this post. ";
+      retryButton(articleStatus, () => {active = undefined; void syncRoute();});
     }
   }
 }
@@ -289,6 +290,7 @@ function showChapters(chapters: Chapter[]) {
 }
 
 export async function loadEducation() {
+  if (!loaded) listingStatus.textContent = 'Loading education posts…';
   const cached = data.readListing();
   data.preloadRoute(location.hash);
   try {
@@ -303,9 +305,19 @@ export async function loadEducation() {
   } catch {
     if (!loaded) {
       postList.replaceChildren();
-      listingStatus.textContent = "Couldn’t load education posts. Reload the page to try again.";
+      listingStatus.textContent = "Couldn’t load education posts. ";
+      retryButton(listingStatus, () => void loadEducation());
     }
   } finally {
     postList.setAttribute("aria-busy", "false");
   }
+}
+
+function retryButton(container: HTMLElement, retry: () => void) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'education-article-action education-retry';
+  button.textContent = 'Try again';
+  button.addEventListener('click', () => {button.disabled = true; retry();});
+  container.append(button);
 }

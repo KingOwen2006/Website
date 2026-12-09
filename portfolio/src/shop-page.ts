@@ -57,10 +57,10 @@ function renderProducts() {
   const selected = listed.filter(p => (!category.value || p.category === category.value) &&
     `${p.title} ${p.summary ?? ""}`.toLowerCase().includes(term));
   grid.innerHTML = selected.map(p => `<a class="shop-card" href="/shop/?product=${encodeURIComponent(p.slug)}" data-product="${esc(p._id)}">
-    <div class="shop-card-image">${photo(p)}<span class="shop-tag">${esc(p.category || "Creation")}</span></div>
+    <div class="shop-card-image">${photo(p)}${p.category ? `<span class="shop-tag">${esc(p.category)}</span>` : ''}</div>
     <div class="shop-card-copy"><h2>${esc(p.title)}</h2><p>${esc(p.summary || "")}</p>
-    <div class="shop-card-footer"><strong>${money(p.price)}</strong><span>${p.availability === "available" ? "View creation ↗" : p.availability === "sold-out" ? "Sold out" : "Coming soon"}</span></div></div></a>`).join("");
-  status.textContent = !listed.length ? "New creations are on their way. Check back soon." : !selected.length ? "No creations match your search." : "";
+    <div class="shop-card-footer"><strong>${money(p.price)}</strong><span>${p.availability === "available" ? "View product" : p.availability === "sold-out" ? "Sold out" : "Coming soon"}</span></div></div></a>`).join("");
+  status.textContent = !listed.length ? "No products available yet." : !selected.length ? "No products match your search." : "";
   grid.setAttribute("aria-busy", "false");
 }
 function openProduct(product: Product) {
@@ -69,8 +69,8 @@ function openProduct(product: Product) {
   const remaining = Math.max(0, 10 - (basket[product._id] ?? 0));
   const canAdd = available && remaining > 0;
   element("#product-content").innerHTML = `<div class="shop-product-layout"><div><div id="product-photo">${photo(product)}</div>
-    <div class="shop-thumbnails">${(product.images ?? []).map((_, i) => `<button type="button" data-photo="${i}" aria-label="View image ${i + 1}">${photo(product, i)}</button>`).join("")}</div></div>
-    <div class="shop-product-copy"><p class="shop-eyebrow">${esc(product.category || "Creation")}</p><h2 id="product-title">${esc(product.title)}</h2>
+    ${(product.images?.length ?? 0) > 1 ? `<div class="shop-thumbnails">${product.images!.map((_, i) => `<button type="button" data-photo="${i}" aria-label="View image ${i + 1}">${photo(product, i)}</button>`).join("")}</div>` : ''}</div>
+    <div class="shop-product-copy">${product.category ? `<p class="shop-eyebrow">${esc(product.category)}</p>` : ''}<h2 id="product-title">${esc(product.title)}</h2>
     <p class="shop-product-price">${money(product.price)}</p><p class="shop-description">${esc(product.description || product.summary || "")}</p>
     <ul>${(product.details ?? []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
     <div class="shop-purchase-row"><div class="shop-quantity"><button type="button" id="quantity-minus" aria-label="Decrease quantity" disabled>−</button>
@@ -108,6 +108,7 @@ function openProduct(product: Product) {
       {opacity: 0, transform: "translateY(14px) scale(.97)"},
     ], {duration: 240, easing: "cubic-bezier(.4,0,.2,1)"}).finished.catch(() => {});
     if (view === productView && productDialog.open) productDialog.close();
+    element('#basket-open').focus({preventScroll: true});
     const notice = element("#shop-basket-notice");
     element("#shop-basket-notice-text").textContent = `${count} × ${product.title} added to your basket`;
     notice.hidden = false;
@@ -122,11 +123,17 @@ function openProduct(product: Product) {
   if (!productDialog.open) productDialog.showModal();
   document.title = `${product.title} | King Owen`;
 }
+function canCheckout() {
+  const entries = Object.entries(basket);
+  return ready && entries.length > 0 && entries.every(([id, quantity]) =>
+    products.some(product => product._id === id && product.availability === 'available') &&
+    Number.isInteger(quantity) && quantity >= 1 && quantity <= 10);
+}
 function renderBasket(replaceItems = true) {
   element("#basket-count").textContent = String(Object.values(basket).reduce((a, b) => a + b, 0));
   const entries = Object.entries(basket).map(([id, quantity]) => ({id, quantity, product: products.find(p => p._id === id)}));
   if (replaceItems) element("#basket-items").innerHTML = entries.length ? entries.map(({id, quantity, product}) => `<div class="shop-basket-item"><div><h3>${esc(product?.title || "Unavailable product")}</h3><p>${product ? money(product.price) : "Remove this item to continue"}</p></div>
-    <label>Quantity <input type="number" min="1" max="10" value="${quantity}" data-quantity="${esc(id)}"></label><button type="button" data-remove="${esc(id)}">Remove</button></div>`).join("") : '<p>Your basket is waiting for something good.</p>';
+    <label>Quantity <input type="number" min="1" max="10" value="${quantity}" data-quantity="${esc(id)}"></label><button type="button" data-remove="${esc(id)}">Remove</button></div>`).join("") : '<p>Your basket is empty.</p><button class="shop-browse" type="button" id="basket-browse">Continue browsing</button>';
   element("#basket-total").textContent = `Subtotal ${money(entries.reduce((sum, {product, quantity}) => sum + (product?.price ?? 0) * quantity, 0))}`;
   const delivery = element('#basket-delivery');
   delivery.hidden = !entries.length;
@@ -136,7 +143,7 @@ function renderBasket(replaceItems = true) {
       ? deliverySettings.shippingCountries?.length === 1 && deliverySettings.shippingCountries[0] === 'GB' ? 'Free UK delivery.' : 'Free delivery.'
       : `Delivery ${money(deliverySettings.shippingPrice)} at checkout.`;
   } else delivery.textContent = 'Delivery is being set up.';
-  element<HTMLButtonElement>("#checkout-start").disabled = !ready || !entries.length || entries.some(({product}) => product?.availability !== "available");
+  element<HTMLButtonElement>("#checkout-start").disabled = !canCheckout();
   element("#basket-error").textContent = !ready ? "Checkout will be available when the shop opens." : "";
 }
 grid.addEventListener("click", event => {
@@ -149,8 +156,12 @@ search.addEventListener("input", renderProducts);
 category.addEventListener("change", renderProducts);
 element("#basket-open").addEventListener("click", () => { renderBasket(); basketDialog.showModal(); });
 element("#basket-items").addEventListener("click", event => {
+  if ((event.target as Element).closest('#basket-browse')) {basketDialog.close(); return;}
   const button = (event.target as Element).closest<HTMLButtonElement>("[data-remove]");
-  if (button?.dataset.remove) { delete basket[button.dataset.remove]; save(); }
+  if (button?.dataset.remove) {
+    delete basket[button.dataset.remove]; save();
+    element('#basket-items').querySelector<HTMLButtonElement>('button')?.focus();
+  }
 });
 element("#basket-items").addEventListener("change", event => {
   const input = event.target as HTMLInputElement;
@@ -192,7 +203,7 @@ element("#checkout-start").addEventListener("click", async () => {
     checkoutDialog.showModal();
     checkout.mount("#stripe-checkout");
   } catch (error) { element("#basket-error").textContent = error instanceof Error ? error.message : "Please try again."; }
-  finally { button.textContent = "Checkout"; button.disabled = false; }
+  finally { button.textContent = "Checkout"; button.disabled = !canCheckout(); }
 });
 
 async function load() {
@@ -218,7 +229,11 @@ async function load() {
     const slug = new URLSearchParams(location.search).get("product");
     const selected = products.find(p => p.slug === slug);
     if (selected) openProduct(selected);
-    else if (slug) status.textContent = "This creation is no longer available.";
+    else if (slug) status.textContent = "This product is no longer available.";
+    if (new URLSearchParams(location.search).get('basket') === '1') {
+      const url = new URL(location.href); url.searchParams.delete('basket'); history.replaceState(null, '', url);
+      renderBasket(); if (!basketDialog.open) basketDialog.showModal();
+    }
     const session = new URLSearchParams(location.search).get("session_id");
     if (session) {
       const result = await fetch(`/api/order-status?session_id=${encodeURIComponent(session)}`);

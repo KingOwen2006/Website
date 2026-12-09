@@ -5,6 +5,9 @@
   "buildCommand": "npm run build:beta",
   "outputDirectory": "portfolio/dist",
   "functions": {
+    "api/feed.ts": {
+      "maxDuration": 15
+    },
     "api/education.ts": {
       "maxDuration": 15
     }

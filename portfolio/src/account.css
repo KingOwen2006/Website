@@ -1,4 +1,5 @@
 .account-page { max-width: 1500px; }
+.account-page .display-title { max-width: 100%; font-size: clamp(2.25rem, 9vw, 6rem); line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
 .account-page a { color: var(--setting-accent); }
 .account-auth { display: flex; justify-content: center; min-width: 0; }
 .account-auth > div { max-width: 100%; }

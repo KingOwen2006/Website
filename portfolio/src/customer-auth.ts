@@ -51,7 +51,7 @@ export async function accountFetch(path: string, init: RequestInit = {}) {
   const clerk = await loadCustomerAccount()
   const token = await clerk.session?.getToken()
   if (!token) {
-    location.assign('/account/')
+    location.assign(path === '/api/checkout' ? '/account/?returnTo=%2Fshop%2F%3Fbasket%3D1' : '/account/')
     throw new Error('Please sign in to continue.')
   }
   return fetch(path, {...init, headers: {...init.headers, Authorization: `Bearer ${token}`}})
