@@ -1,3 +1,5 @@
+import { syncFigmaEmbeds } from "./embed-theme";
+
 export const themes = ["dark", "light", "auto"] as const;
 export const accents = ["blue", "coral", "mint", "lilac", "mono", "red", "white"] as const;
 const storageKey = "portfolio-preferences";
@@ -32,6 +34,7 @@ function resolvedTheme(theme: Preferences["theme"]) {
 function applyPreferences(preferences: Preferences) {
   const theme = resolvedTheme(preferences.theme);
   root.dataset.theme = theme;
+  syncFigmaEmbeds();
   root.dataset.accent = preferences.accent;
   root.dataset.educationVisible = String(preferences.educationVisible);
   const colour = theme === "light" ? "#f3f5f8" : "#080808";
@@ -44,6 +47,13 @@ function applyPreferences(preferences: Preferences) {
 let current = readPreferences();
 let appearanceTransition: ViewTransition | undefined;
 applyPreferences(current);
+// Education content arrives asynchronously and can change without a page load.
+new MutationObserver((changes) => {
+  if (changes.some((change) => [...change.addedNodes].some((node) =>
+    node instanceof Element && (node.matches("iframe[src]") || node.querySelector("iframe[src]"))))) {
+    syncFigmaEmbeds();
+  }
+}).observe(root, { childList: true, subtree: true });
 
 function updateAppearance(animate = false) {
   appearanceTransition?.skipTransition();

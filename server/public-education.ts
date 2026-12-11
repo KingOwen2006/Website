@@ -1,6 +1,7 @@
 import type {IncomingMessage, ServerResponse} from 'node:http'
 import {createClient} from '@sanity/client'
 import {educationQuery, educationUnitQuery} from '../portfolio/src/education-queries.js'
+import {projectQuery} from '../portfolio/src/project-query.js'
 
 const slug = /^[a-z0-9][a-z0-9_-]{0,149}$/i
 
@@ -15,7 +16,7 @@ export async function handlePublicEducation(req: IncomingMessage, res: ServerRes
   const chapterSlug = parseSlug(searchParams.get('$chapterSlug'))
   const unitSlug = parseSlug(searchParams.get('$unitSlug'))
 
-  if (query !== educationQuery && (query !== educationUnitQuery || !chapterSlug || !unitSlug)) {
+  if (query !== projectQuery && query !== educationQuery && (query !== educationUnitQuery || !chapterSlug || !unitSlug)) {
     json(res, 400, {error: 'Invalid Education request'})
     return
   }

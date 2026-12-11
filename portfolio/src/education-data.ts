@@ -96,6 +96,6 @@ export function educationData() {
   const sameOrigin = import.meta.env?.VITE_EDUCATION_SAME_ORIGIN === 'true' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const host = sameOrigin ? `${location.origin}/api/sanity-public` : `https://${project}.apicdn.sanity.io`;
   shared = createEducationData({endpoint: `${host}/v${version}/data/query/${encodeURIComponent(dataset)}`,
-    cacheKey: `portfolio-education:${project}:${dataset}:${version}:v2`});
+    cacheKey: `portfolio-education:${project}:${dataset}:${version}:v3`});
   return shared;
 }

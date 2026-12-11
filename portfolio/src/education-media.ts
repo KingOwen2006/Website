@@ -1,5 +1,6 @@
 import { escapeHTML } from "@portabletext/to-html";
 import {sketchfabEmbedUrl} from '../../shared/sketchfab';
+import { themedFigmaUrl } from './embed-theme';
 
 type UnitImage = {
   url?: string;
@@ -155,7 +156,8 @@ export function unitEmbed(value: { src?: string; href?: string; linkText?: strin
   const label = value.linkText || "Open embedded media";
   const source = value.src === "/mp3/[Insert Name Here] Ep1 FINAL.mp3"
     ? "/assets/unit-5-podcast.mp3" : httpsUrl(value.src)?.href;
-  const src = source ? escapeHTML(source) : "";
+  const theme = typeof document !== "undefined" && document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  const src = source ? escapeHTML(themedFigmaUrl(source, theme) ?? source) : "";
   const href = httpsUrl(value.href)?.href ?? source;
   if (!href) return "";
   const link = `<a href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)}</a>`;

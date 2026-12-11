@@ -19,6 +19,10 @@ export const codeBlock = defineType({
       options: {
         list: [
           {title: 'Plain text', value: 'text'},
+          {title: 'C++ / Header (.cpp, .h)', value: 'cpp'},
+          {title: 'C', value: 'c'},
+          {title: 'Kotlin', value: 'kotlin'},
+          {title: 'Swift', value: 'swift'},
           {title: 'JavaScript', value: 'javascript'},
           {title: 'TypeScript', value: 'typescript'},
           {title: 'JSX', value: 'jsx'},

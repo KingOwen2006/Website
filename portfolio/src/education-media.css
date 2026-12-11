@@ -122,11 +122,31 @@
 .unit-lightbox img { max-width: 100%; max-height: calc(100dvh - 32px); border-radius: 12px; object-fit: contain; }
 .unit-lightbox button { position: fixed; top: 14px; right: 14px; min-width: 44px; height: 44px; border: 1px solid #ffffff38; border-radius: 10px; background: #17191d; font-size: 1.5rem; }
 
-.unit-embed { border: 1px solid #363940; border-radius: 14px; overflow: hidden; background: #17191d; }
+.unit-embed { border: 1px solid var(--settings-line); border-radius: 14px; overflow: hidden; background: var(--settings-surface); }
 .unit-embed iframe { display: block; width: 100%; height: 700px; border: 0; }
+.unit-embed { min-width: 0; max-width: 100%; }
 .unit-embed--video iframe { aspect-ratio: 16 / 9; height: auto; }
 .unit-embed audio { display: block; width: calc(100% - 32px); margin: 16px; }
 .unit-embed a { display: block; padding: 10px 14px; text-align: center; }
+
+#education-unit-body .scripture-extract {
+  margin: 12px 0;
+  min-width: 0;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--settings-line);
+  border-inline-start: 3px solid var(--article-accent);
+  border-radius: 4px 18px 18px 4px;
+  background: color-mix(in srgb, var(--article-accent) 4%, var(--settings-surface));
+}
+.scripture-extract figcaption { margin-bottom: 14px; color: var(--article-accent); font-size: .8rem; font-weight: 650; letter-spacing: .06em; }
+.scripture-extract cite { font-style: normal; }
+#education-unit-body .scripture-extract blockquote {
+  padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.85;
+  color: inherit;
+}
+.scripture-summary { color: var(--settings-muted); }
 
 @media (max-width: 767px) {
   .unit-embed:not(.unit-embed--video) iframe { display: none; }

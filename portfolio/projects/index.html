@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#080808" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#080808">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="apple-touch-icon" href="/assets/king-owen-192.png">
+    <style>
+      html { background: #080808; color-scheme: dark; }
+      html[data-theme="light"] { background: #f3f5f8; color-scheme: light; }
+      @media (prefers-color-scheme: light) {
+        html:not([data-theme]) { background: #f3f5f8; color-scheme: light; }
+      }
+    </style>
+    <meta name="description" content="Cars, characters, prints and other projects by Owen Moore.">
+    <link rel="preconnect" href="https://api.fxtwitter.com" crossorigin>
+    <link rel="preconnect" href="https://pbs.twimg.com" crossorigin>
+    <title>Projects | King Owen</title>
+    <script>
+      {
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem("portfolio-preferences") || "null"); } catch {}
+        const theme = saved?.theme === "light" || saved?.theme === "dark"
+          ? saved.theme : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.accent = saved?.accent ?? "blue";
+        const colour = theme === "light" ? "#f3f5f8" : "#080808";
+        document.querySelector('meta[name="color-scheme"]').content = theme;
+        document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = colour; });
+      }
+    </script>
+    <script type="module" src="/src/projects-page.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <aside class="rail" aria-label="Sidebar">
+      <button class="rail-toggle rail-item" type="button" aria-label="Expand navigation" aria-expanded="false" aria-controls="site-navigation"></button>
+      <nav id="site-navigation" aria-label="Main navigation"></nav>
+    </aside>
+    <main class="panel projects-page" id="main">
+      <div class="listing-content" id="project-listing">
+        <header><h1 class="display-title">Projects</h1><p class="listing-intro">Cars, characters and things I’ve made.</p></header>
+        <div class="listing-filters"><label for="projects-search">Search projects</label><input type="search" id="projects-search" placeholder="Search projects"><label for="projects-category">Category</label><select id="projects-category"><option value="">All projects</option></select></div>
+        <p class="projects-status" id="projects-status" role="status"></p>
+        <section class="project-grid" id="project-grid" aria-label="Projects"></section>
+      </div>
+      <article class="project-detail" id="project-detail" hidden></article>
+    </main>
+  </body>
+</html>

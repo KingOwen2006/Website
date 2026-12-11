@@ -1,4 +1,5 @@
 import {author} from './author'
+import {portfolioProject} from './portfolioProject'
 import {shopProduct, shopSettings, shopOrder} from './shop'
 import {buttonBlock} from './buttonBlock'
 import {chapter} from './chapter'
@@ -17,6 +18,7 @@ import {unit} from './unit'
 import {unitEmbed} from './unitEmbed'
 
 export const schemaTypes = [
+  portfolioProject,
   shopProduct, shopSettings, shopOrder,
   author,
   buttonBlock,

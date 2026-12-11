@@ -1,7 +1,9 @@
 import "./styles.css";
 import { figmaMark, installPortraitGaze, portrait } from "./artwork";
 import { installCarousel } from "./carousel";
-import { categories, projects, type Artwork, type Card } from "./content";
+import { projectCard } from "./project-cards";
+import { fallbackProjects, loadProjects, selectProjects } from "./projects-data";
+import "./projects.css";
 import { loadFeed } from "./feed";
 import { element, icon, mountNavigation } from "./navigation";
 import { accents } from "./preferences";
@@ -57,104 +59,30 @@ toolsPanel.innerHTML = `
 const projectTrack = element("#project-cards");
 const feedTrack = element("#feed-cards");
 const dialog = element<HTMLDialogElement>(".detail-dialog");
-const dialogBody = element("#detail-content");
-const closeDialogButton = element<HTMLButtonElement>(".dialog-close");
+
+
 const refreshProjects = installCarousel(projectTrack, dialog);
 const refreshFeed = installCarousel(feedTrack, dialog);
-let dialogReturnTarget: HTMLElement | undefined;
-let dialogReturnHash = "#home";
-
-closeDialogButton.innerHTML = icon("close");
-
-function artwork(kind: Artwork) {
-  switch (kind) {
-    case "car": return toolImage("image2.webp", 960, 536);
-    case "portrait": return portrait();
-    case "print": return toolImage("image9.png", 192, 192);
-    case "website": return toolImage("frame16.webp", 1600, 900);
-    case "twidget": return toolImage("twidget-cover.webp", 1024, 500);
-  }
+let collection = {projects: fallbackProjects, education: [] as import('./projects-data').Project[]};
+function renderProjectPreview() {
+  projectTrack.innerHTML = selectProjects(collection, root.dataset.educationVisible === 'true', 8).map(projectCard).join('');
+  refreshProjects();
 }
-
-function cardMarkup(card: Card) {
-  const contribution = card.contribution;
-  const detail = `#project/${card.id}`;
-  const title = contribution ? `<a class="card-action project-title-link" href="${detail}">${card.title}</a>` : card.title;
-  const actions = contribution ? `<div class="project-link-group">${contribution.actions.map((action) =>
-    `<a class="icon-button card-action" href="${action.href}" target="_blank" rel="noopener noreferrer" aria-label="${action.label}"><img src="/assets/${action.icon}" alt="" width="24" height="24"></a>`,
-  ).join("")}</div>` : `<a class="icon-button card-action" href="${detail}" aria-label="Open ${card.title}">${icon("open")}</a>`;
-  return `<article class="card artwork-${card.artwork}">
-    <div class="card-art" aria-hidden="true">${artwork(card.artwork)}</div>
-    <span class="card-category">${contribution ? "Contributed" : categories[card.category]}</span>
-    <div class="card-caption">
-      ${contribution ? `<img class="project-app-icon" src="/assets/${contribution.icon}" alt="" width="80" height="80" loading="lazy">` : ""}
-      <div><h3>${title}</h3><p>${card.summary}</p></div>
-      ${actions}
-    </div>
-  </article>`;
-}
-
-projectTrack.innerHTML = projects.map(cardMarkup).join("");
-refreshProjects();
+renderProjectPreview();
+void loadProjects().then(result => { collection = result; renderProjectPreview(); }).catch(() => {});
+new MutationObserver(renderProjectPreview).observe(root, {attributes: true, attributeFilter: ['data-education-visible']});
+const browseProjects = document.createElement('a');
+browseProjects.className = 'projects-browse';
+browseProjects.href = '/projects/';
+browseProjects.textContent = 'All projects';
+element('#projects .showcase-content').append(browseProjects);
 const feedPreviewLoading = element("#feed-preview-loading");
 void loadFeed(feedTrack, element("#feed-status"), refreshFeed).finally(() => feedPreviewLoading.remove());
 
-const sections = [...document.querySelectorAll<HTMLElement>("main > section")];
-
-function showDetails() {
-  const hash = location.hash;
-  if (hash === '#shop') { location.replace('/shop/'); return; }
-  if (hash === "#education") {
-    location.replace("/education/");
-    return;
-  }
-  const [section, id] = hash.slice(1).split("/");
-  const card = section === "project" ? projects.find((entry) => entry.id === id) : undefined;
-  if (!card) {
-    if (dialog.open) dialog.close();
-    return;
-  }
-
-  dialogBody.innerHTML = `
-    <div class="dialog-art artwork-${card.artwork}" aria-hidden="true">${artwork(card.artwork)}</div>
-    <div class="detail-copy">
-      <h2 id="detail-title">${card.title}</h2>
-      <p>${card.description}</p>
-      ${card.link ? `<a class="detail-link" href="${card.link.href}">${card.link.label}</a>` : ""}
-    </div>
-  `;
-
-  if (!dialog.open) dialog.showModal();
-  closeDialogButton.focus();
+function openLegacyProject() {
+  if (location.hash.startsWith('#project/')) location.replace(`/projects/?project=${encodeURIComponent(location.hash.slice(9))}`);
+  else if (location.hash === '#shop') location.replace('/shop/');
+  else if (location.hash === '#education') location.replace('/education/');
 }
-
-document.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element)) return;
-  const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
-  if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-
-  if (link.hash === "#shop" || link.hash.startsWith("#project/")) {
-    if (!dialog.open) {
-      const copy = link.closest("[data-carousel-copy]");
-      const originals = copy?.parentElement?.querySelectorAll<HTMLAnchorElement>(".card:not([data-carousel-copy]) .card-action");
-      dialogReturnTarget = originals ? [...originals].find((item) => item.hash === link.hash) : link;
-      const section = sections.find((item) => item.getBoundingClientRect().bottom > window.innerHeight / 2);
-      dialogReturnHash = `#${section?.id ?? "feed"}`;
-    }
-    if (location.hash === link.hash) showDetails();
-  }
-});
-
-dialog.addEventListener("click", (event) => {
-  if (event.target === dialog) dialog.close();
-});
-dialog.addEventListener("close", () => {
-  if (location.hash === "#shop" || location.hash.startsWith("#project/")) {
-    history.replaceState(null, "", dialogReturnHash);
-    dialogReturnTarget?.focus();
-  }
-  dialogReturnTarget = undefined;
-});
-
-window.addEventListener("hashchange", showDetails);
-showDetails();
+window.addEventListener('hashchange', openLegacyProject);
+openLegacyProject();

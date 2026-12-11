@@ -69,7 +69,23 @@
 [data-theme="light"] :is(.rail-item .ui-icon, .feed-metric img) { filter: invert(1); }
 [data-theme="light"] .skip-link { background: #e4eaf4; }
 [data-theme="light"] .tools-panel { background: #edf0f5; border-color: #c6ccd6; }
-[data-theme="light"] :is(.card:not(.feed-card), .education-post, .detail-dialog) { color: #fff; }
+[data-theme="light"] .education-post { color: #fff; }
+[data-theme="light"] :is(.card:not(.feed-card), .detail-dialog) { color: #171d27; }
+[data-theme="light"] .card:not(.feed-card) { box-shadow: 0 4px 28px rgb(23 29 39 / 12%); }
+[data-theme="light"] .card-caption { background: linear-gradient(rgb(255 255 255 / 82%), rgb(243 245 248 / 96%)); }
+[data-theme="light"] .card-caption p { color: var(--settings-muted); }
+[data-theme="light"] .artwork-car { background: radial-gradient(ellipse at 48% 30%, #d8e9fc, #e9edf4 72%); }
+[data-theme="light"] .artwork-portrait { background: linear-gradient(150deg, #b8dcff, #dce9fa); }
+[data-theme="light"] .artwork-print { background: radial-gradient(ellipse at 48% 0, #cde8dc, #edf3f0 78%); }
+[data-theme="light"] .artwork-twidget { background: var(--settings-surface); }
+[data-theme="light"] .artwork-twidget .card-category { background: rgb(255 255 255 / 90%); color: #171d27; }
+[data-theme="light"] .card-caption .icon-button { background: rgb(23 29 39 / 8%); }
+[data-theme="light"] .card-caption .icon-button .ui-icon { filter: invert(1); }
+[data-theme="light"] .artwork-twidget .project-link-group img { filter: none; }
+[data-theme="light"] .detail-dialog { background: var(--settings-surface); border-color: var(--settings-line); }
+[data-theme="light"] .detail-copy p { color: var(--settings-muted); }
+[data-theme="light"] .dialog-close { background: var(--settings-hover); }
+[data-theme="light"] .dialog-close .ui-icon { filter: invert(1); }
 [data-theme="light"] :is(.listing-intro, .listing-filters > label, .education-status, .education-post-group > h2,
   .education-word-count, .feed-card-stats, .feed-timeline-author > span, #feed-page-status, .feed-meta) { color: var(--settings-muted); }
 [data-theme="light"] :is(.listing-filters > input, .listing-filters > select, .feed-filter summary, .feed-filter-menu,
@@ -82,11 +98,11 @@
 [data-theme="light"] :is(.feed-card, .feed-list .feed-timeline-post, .education-ghost) { background: #f6f8fb; border-color: var(--settings-line); }
 [data-theme="light"] .ghost-shape { background: #172b4a1d; }
 @supports (appearance: base-select) {
-  [data-theme="light"] :is(#education-grade, #shop-category)::picker(select) { background: #fff; color: #171d27; border-color: var(--settings-line); }
-  [data-theme="light"] :is(#education-grade, #shop-category) option:is(:hover, :focus-visible, :checked) { background: var(--settings-hover); color: inherit; }
+  [data-theme="light"] :is(#education-grade, #shop-category, #projects-category)::picker(select) { background: #fff; color: #171d27; border-color: var(--settings-line); }
+  [data-theme="light"] :is(#education-grade, #shop-category, #projects-category) option:is(:hover, :focus-visible, :checked) { background: var(--settings-hover); color: inherit; }
 }
 [data-accent] .education-article { --article-accent: var(--setting-accent); }
-[data-accent] .feed-card-footer a, [data-accent] :is(#education-grade, #shop-category) option::checkmark { color: var(--setting-accent); }
+[data-accent] .feed-card-footer a, [data-accent] :is(#education-grade, #shop-category, #projects-category) option::checkmark { color: var(--setting-accent); }
 [data-accent] .feed-filter-menu input { accent-color: var(--setting-accent); }
 [data-accent]:not([data-accent="blue"]) .rail-selection { background: color-mix(in srgb, var(--setting-accent) 25%, var(--settings-surface)); }
 
@@ -111,6 +127,7 @@
 .settings-account h2 { font-size: 1.15rem; margin-bottom: 4px; }
 .settings-action { display: flex; justify-content: space-between; align-items: center; gap: 18px; min-height: 66px; padding: 14px 16px; border: 1px solid var(--settings-line); border-radius: 16px; text-align: left; color: inherit; background: transparent; }
 .settings-action:hover { background: var(--settings-hover); }
+.settings-action > span { min-width: 0; overflow-wrap: anywhere; }
 .settings-action strong { display: block; font-weight: 600; }
 .settings-action span span { display: block; margin-top: 5px; font-size: .85rem; color: var(--settings-muted); }
 .settings-account-link { padding-block: 10px; color: var(--setting-accent); }

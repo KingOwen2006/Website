@@ -4,6 +4,9 @@ import { bindUnitMedia, createUnitMedia, unitEmbed, legacySketchfabEmbed } from 
 import "./education-media.css";
 import { element } from "./navigation";
 import {educationData, chapterCacheMaxAge, type Chapter, type Unit} from './education-data';
+import { renderScripture } from './scripture';
+import { renderCodeBlock, bindCodeBlocks } from './code-block';
+import './code-block.css';
 
 const projectId = import.meta.env.VITE_SANITY_PROJECT_ID || "bxr88bn5";
 const dataset = import.meta.env.VITE_SANITY_DATASET || "production";
@@ -13,6 +16,10 @@ const { imageUrl: sanityImage, figure, imageGroup, comparison } = createUnitMedi
 
 const components = {
   block: {
+    normal: ({ children, value }) => {
+      const text = value.children.map(child => typeof child.text === 'string' ? child.text : '').join('');
+      return renderScripture(children ?? '', text) ?? `<p>${children ?? ''}</p>`;
+    },
     h1: ({ children }) => `<h2>${children}</h2>`,
     h2: ({ children }) => `<h2>${children}</h2>`,
     blockquote: ({ children }) => `<blockquote>${children}</blockquote>`,
@@ -29,7 +36,7 @@ const components = {
     imageCompare: ({ value }) => comparison(value),
     layoutRow: ({ value }) => `<div class="unit-layout-row">${value.items?.map((item: { body?: BodyBlock[] }) => `<div class="unit-layout-cell">${renderBody(item.body ?? [])}</div>`).join("") ?? ""}</div>`,
     columns: ({ value }) => `<div class="education-media-grid">${value.items?.map((item: { text?: string }) => `<p>${escapeHTML(item.text ?? "")}</p>`).join("") ?? ""}</div>`,
-    codeBlock: ({ value }) => `<pre><code>${escapeHTML(typeof value.code === "string" ? value.code : "")}</code></pre>`,
+    codeBlock: ({ value }) => renderCodeBlock(value),
     separator: () => "<hr>",
     buttonBlock: ({ value }) => externalMediaLink(value.href, value.label),
     unitEmbed: ({ value }) => unitEmbed(value),
@@ -61,6 +68,7 @@ const articleView = element("#education-unit");
 const articleTitle = element("#education-unit-title");
 const articleStatus = element("#education-unit-status");
 const articleBody = element("#education-unit-body");
+bindCodeBlocks(articleBody);
 const articleGhost = element<HTMLTemplateElement>("#education-unit-loading");
 bindUnitMedia(articleBody, element<HTMLDialogElement>("#unit-lightbox"), element<HTMLImageElement>("#unit-lightbox-image"));
 const articleCourse = element("#education-unit-course");
@@ -208,6 +216,9 @@ function renderArticle(blocks: BodyBlock[], href: string, section: string | unde
 
   if (!section || section === "full" || activeSection) {
     articleBody.innerHTML = renderBody(body);
+    if (articleBody.querySelector('.unit-code')) {
+      void import('./code-highlighter').then(({highlightCodeBlocks}) => highlightCodeBlocks(articleBody)).catch(() => {});
+    }
   } else {
     articleStatus.textContent = "That section isn’t in this post.";
   }
