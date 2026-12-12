@@ -48,7 +48,7 @@ export function createPublicFeed(fetcher: typeof fetch = fetch, now = Date.now, 
           if (cursor) url.searchParams.set('cursor', cursor)
         }
         request = (async () => {
-          const signal = AbortSignal.timeout(8500)
+          const signal = AbortSignal.timeout(6000)
           const options = {credentials: 'omit' as const, signal}
           // Retry one transient upstream failure within the original timeout budget.
           let response: Response | undefined
