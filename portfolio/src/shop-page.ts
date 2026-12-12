@@ -12,7 +12,7 @@ type Product = {
   category?: string; price: number; availability: string; status?: string; requiresShipping?: boolean;
   images?: {url: string; alt?: string}[]; details?: string[];
 };
-type Catalog = {products: Product[]; linkedProducts?: Product[]; paymentsReady: boolean; testMode?: boolean; localLiveMode?: boolean; settings?: {
+type Catalog = {products: Product[]; linkedProducts?: Product[]; paymentsReady: boolean; testMode?: boolean; localLiveMode?: boolean; liveMode?: boolean; settings?: {
   title?: string; intro?: string; delivery?: string; returns?: string;
   shippingPrice?: number | null; shippingCountries?: string[];
 } | null};
@@ -218,8 +218,8 @@ async function load() {
     products = [...data.products, ...(data.linkedProducts ?? [])].filter(p => p.slug && Number.isFinite(p.price));
     ready = data.paymentsReady;
     deliverySettings = data.settings;
-    element('#shop-test-mode').hidden = !data.testMode && !data.localLiveMode;
-    element('#shop-test-mode').textContent = data.localLiveMode ? 'Local live checkout · Payments use real money.' : 'Beta shop · test payments only. No real money will be charged.';
+    element('#shop-test-mode').hidden = !data.testMode;
+    element('#shop-test-mode').textContent = 'Beta shop · test payments only. No real money will be charged.';
     for (const key of ["title", "intro"] as const) {
       const value = data.settings?.[key];
       if (value) element(`#shop-${key}`).textContent = value;

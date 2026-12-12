@@ -77,7 +77,7 @@ browseProjects.href = '/projects/';
 browseProjects.textContent = 'All projects';
 element('#projects .showcase-content').append(browseProjects);
 const feedPreviewLoading = element("#feed-preview-loading");
-void loadFeed(feedTrack, element("#feed-status"), refreshFeed).finally(() => feedPreviewLoading.remove());
+void loadFeed(feedTrack, element("#feed-status"), () => {feedPreviewLoading.remove(); refreshFeed();}).finally(() => feedPreviewLoading.remove());
 
 function openLegacyProject() {
   if (location.hash.startsWith('#project/')) location.replace(`/projects/?project=${encodeURIComponent(location.hash.slice(9))}`);

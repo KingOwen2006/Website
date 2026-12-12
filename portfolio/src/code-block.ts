@@ -16,7 +16,7 @@ export function renderCodeBlock(value: {code?: unknown; language?: unknown; file
   const label = codeLanguages.find(([name]) => name === language)![1];
   return `<figure class="unit-code" data-language="${language}">
     <figcaption class="unit-code-toolbar"><span class="unit-code-name">${escapeHTML(filename || label)}</span>
-      <span class="unit-code-language">${escapeHTML(label)}</span><div class="unit-code-actions">
+      <div class="unit-code-actions">
         <button type="button" data-code-fullscreen aria-haspopup="dialog" aria-label="Open ${escapeHTML(filename || label)} fullscreen" title="Fullscreen">${codeIcon('fullscreen')}</button>
         <button type="button" data-code-copy aria-label="Copy ${escapeHTML(filename || label)} code" title="Copy code">${codeIcon('clipboard')}</button>
       </div></figcaption>

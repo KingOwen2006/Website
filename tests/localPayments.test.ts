@@ -32,3 +32,21 @@ test('real payments require an explicitly opted-in local dev server', async () =
     for (const [key, value] of saved) { if (value === undefined) delete process.env[key]; else process.env[key] = value }
   }
 })
+
+test('hosted live payments are restricted to the explicitly enabled beta branch and domain', () => {
+  const values = {STRIPE_SECRET_KEY: 'rk_live_validation', VERCEL: '1', VERCEL_ENV: 'preview',
+    VERCEL_GIT_COMMIT_REF: 'beta', SITE_URL: 'https://beta.kingowen.fyi', ALLOW_BETA_LIVE_PAYMENTS: 'true'}
+  const saved = Object.keys(values).map(key => [key, process.env[key]] as const)
+  try {
+    Object.assign(process.env, values)
+    assert.equal(paymentsAllowed(), true)
+    for (const [key, value] of [['VERCEL_GIT_COMMIT_REF', 'main'], ['VERCEL_ENV', 'production'],
+      ['SITE_URL', 'https://www.kingowen.fyi'], ['ALLOW_BETA_LIVE_PAYMENTS', 'false']]) {
+      process.env[key] = value
+      assert.equal(paymentsAllowed(), false, key)
+      Object.assign(process.env, values)
+    }
+  } finally {
+    for (const [key, value] of saved) {if (value === undefined) delete process.env[key]; else process.env[key] = value}
+  }
+})

@@ -22,7 +22,7 @@ test('public feed coalesces upstream requests and caches successful pages', asyn
     assert.equal(options?.credentials, 'omit')
     assert.equal(options?.headers, undefined)
     await gate
-    return Response.json({results: []})
+    return Response.json({results: [{id: '123'}]})
   })
   const first = request(handler)
   const second = request(handler)
@@ -33,7 +33,7 @@ test('public feed coalesces upstream requests and caches successful pages', asyn
   assert.match(String(results[0].headers.get('Cache-Control')), /s-maxage=120/)
 })
 
-test('upstream outages reuse recent public data, then expire without caching failures', async () => {
+test('upstream outages retain last successful posts beyond the freshness window', async () => {
   let now = 0
   let unavailable = false
   const handler = createPublicFeed(async () => {
@@ -48,8 +48,9 @@ test('upstream outages reuse recent public data, then expire without caching fai
   assert.match(stale.body, /123/)
   now = 720001
   const expired = await request(handler)
-  assert.equal(expired.status, 502)
-  assert.equal(expired.headers.get('Cache-Control'), 'no-store')
+  assert.equal(expired.status, 200)
+  assert.equal(JSON.parse(expired.body).fallback, true)
+  assert.match(expired.body, /123/)
 })
 
 test('feed endpoint restricts upstream URLs and keeps cursors in query parameters', async () => {
@@ -109,6 +110,26 @@ test('mixed network and upstream failures never exceed one retry', async () => {
     if (++calls === 1) throw new Error('Connection reset')
     return new Response('Unavailable', {status: 503})
   })
-  assert.equal((await request(handler)).status, 502)
+  assert.equal((await request(handler)).status, 200)
   assert.equal(calls, 2)
+})
+
+test('first visitors get bundled originals and failed pagination never repeats them', async () => {
+  const handler = createPublicFeed(async () => {throw new Error('offline')})
+  const first = JSON.parse((await request(handler)).body)
+  assert.equal(first.fallback, true)
+  assert.ok(first.results.length > 0)
+  assert.ok(first.results.every((post: {author: {screen_name: string}}) => post.author.screen_name === 'KingOwenFYI'))
+  assert.deepEqual(JSON.parse((await request(handler, '/api/feed?cursor=older')).body), {results: [], fallback: true})
+})
+
+test('cold instances recover a durable snapshot and save successful refreshes', async () => {
+  let saved = false
+  const store = {load: async () => ({body: JSON.stringify({results: [{id: '789'}]}), savedAt: 10}),
+    save: async () => {saved = true}}
+  const handler = createPublicFeed(async () => {throw new Error('offline')}, Date.now, store)
+  assert.equal(JSON.parse((await request(handler)).body).results[0].id, '789')
+  const refresh = createPublicFeed(async () => Response.json({results: [{id: '456'}]}), Date.now, store)
+  await request(refresh)
+  assert.equal(saved, true)
 })

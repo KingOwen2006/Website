@@ -34,15 +34,21 @@ export function sanity(write = false) {
 }
 export function stripe() {
   if (!process.env.STRIPE_SECRET_KEY) throw new Error('Payments are not configured yet.')
-  if (!paymentsAllowed()) throw new Error('Live payments are restricted to the local shop.')
+  if (!paymentsAllowed()) throw new Error('Payments are not enabled on this address.')
   return new Stripe(process.env.STRIPE_SECRET_KEY)
 }
 export function paymentsAllowed() {
   const key = process.env.STRIPE_SECRET_KEY ?? ''
   if (/^(sk|rk)_test_/.test(key)) return true
+  if (/^(sk|rk)_live_/.test(key) && betaLivePaymentsAllowed()) return true
   if (!/^(sk|rk)_live_/.test(key) || process.env.VERCEL || process.env.LOCAL_SHOP_SERVER !== 'true' || process.env.ALLOW_LOCAL_LIVE_PAYMENTS !== 'true') return false
   try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(process.env.SITE_URL ?? '').hostname) }
   catch { return false }
+}
+export function betaLivePaymentsAllowed() {
+  return process.env.ALLOW_BETA_LIVE_PAYMENTS === 'true' && process.env.VERCEL === '1' &&
+    process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'beta' &&
+    process.env.SITE_URL === 'https://beta.kingowen.fyi'
 }
 export function json(res: ServerResponse, status: number, payload: unknown, publicCatalog = false) {
   res.writeHead(status, {'Content-Type': 'application/json', 'Cache-Control': publicCatalog && status === 200
@@ -71,14 +77,15 @@ export async function catalog(req: IncomingMessage, res: ServerResponse) {
   try {
     const data = await sanity().withConfig({useCdn: true}).fetch<Catalog>(catalogQuery, {productSlug, productIds}, {signal: AbortSignal.timeout(8000)})
     json(res, 200, {...data, testMode: /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? ''),
-      localLiveMode: paymentsAllowed() && /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''),
+      localLiveMode: paymentsAllowed() && !betaLivePaymentsAllowed() && /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''),
+      liveMode: paymentsAllowed() && /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''),
       paymentsReady: !!(paymentsAllowed() && process.env.SITE_URL && process.env.STRIPE_PUBLISHABLE_KEY && process.env.STRIPE_WEBHOOK_SECRET && process.env.SANITY_API_TOKEN && clerkKey() && process.env.CLERK_SECRET_KEY)}, !productSlug && productIds.length === 0)
   } catch { json(res, 502, {error: 'The shop could not load. Please try again.'}) }
 }
 export async function checkout(req: IncomingMessage, res: ServerResponse) {
   if (req.method !== 'POST') return json(res, 405, {error: 'Method not allowed'})
   if (!paymentsAllowed()) return json(res, 503, {error: 'Payments are disabled on this address.'})
-  if (/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? '') && !['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? ''))
+  if (/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? '') && !betaLivePaymentsAllowed() && !['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? ''))
     return json(res, 403, {error: 'Live checkout is available on localhost only.'})
   const origin = process.env.SITE_URL
   if (!origin || req.headers.origin !== new URL(origin).origin) return json(res, 403, {error: 'Checkout is unavailable on this address.'})

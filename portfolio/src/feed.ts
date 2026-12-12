@@ -1,4 +1,5 @@
 import {sessionCache} from './session-cache';
+import bundled from '../public/feed-snapshot.json';
 
 const handle = "KingOwenFYI";
 const accountId = "1977344238292455425";
@@ -88,22 +89,25 @@ function parseFeedPage(value: unknown) {
   const posts = data.results.map(parsePost).filter((post): post is FeedPost => post !== undefined);
   const next = record(data.cursor)?.bottom;
   // An empty upstream page ends the timeline even if FxTwitter includes a cursor.
-  return { posts, cursor: data.results.length && typeof next === "string" && next ? next : undefined };
+  return { posts, cursor: data.results.length && typeof next === "string" && next ? next : undefined, fallback: data.fallback === true };
 }
 
 export type FeedPage = ReturnType<typeof parseFeedPage>;
 
 export function readCachedFeedPage() {
   try {
-    const snapshot = record(JSON.parse(sessionStorage.getItem(timelineCacheKey) ?? "null"));
-    if (typeof snapshot?.savedAt !== "number") return;
+    let persistent: string | null = null;
+    try {persistent = localStorage.getItem(timelineCacheKey);} catch { /* Session cache can still be used. */ }
+    const snapshot = record(JSON.parse(persistent ?? sessionStorage.getItem(timelineCacheKey) ?? "null"));
+    if (typeof snapshot?.savedAt !== "number") throw new Error('No saved posts');
     const page = parseFeedPage(snapshot.timeline);
     if (page.posts.length) {
-      return { page, fresh: Date.now() - snapshot.savedAt < timelineCacheMaxAge };
+      return { page, fresh: !page.fallback && Date.now() - snapshot.savedAt < timelineCacheMaxAge };
     }
   } catch {
     // The network can still supply the feed if browser storage is unavailable.
   }
+  return {page: parseFeedPage({...bundled.timeline, fallback: true}), fresh: false};
 }
 
 export async function fetchFeedPage(cursor?: string): Promise<FeedPage> {
@@ -131,6 +135,9 @@ async function loadPage(cursor?: string): Promise<FeedPage> {
       else sessionStorage.removeItem(timelineCacheKey);
     } catch {
       // The loaded posts are still usable if the browser cannot store them.
+    }
+    if (page.posts.length && !page.fallback) {
+      try {localStorage.setItem(timelineCacheKey, JSON.stringify({savedAt: Date.now(), timeline}));} catch { /* Browser storage is optional. */ }
     }
   }
   return page;
@@ -210,8 +217,8 @@ export async function loadFeed(track: HTMLElement, status: HTMLElement, refresh:
       refresh();
       if (cached.fresh) return;
     }
-    const { posts } = await fetchFeedPage().catch((error: unknown) => {
-      if (cached) return cached.page;
+    const { posts, fallback: pageFallback } = await fetchFeedPage().catch((error: unknown) => {
+      if (cached) return {...cached.page, fallback: true};
       throw error;
     });
     const unique = [...new Map(posts.map((post) => [post.id, post])).values()].slice(0, pageSize);
@@ -221,7 +228,8 @@ export async function loadFeed(track: HTMLElement, status: HTMLElement, refresh:
     }
     track.replaceChildren(...unique.map((post) => makePost(post)));
     track.hidden = false;
-    status.hidden = true;
+    status.hidden = !pageFallback;
+    if (pageFallback) status.textContent = 'Showing saved posts while live updates reconnect.';
     refresh();
   } catch {
     status.textContent = "The feed is temporarily unavailable.";

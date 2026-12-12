@@ -21,6 +21,7 @@ let cursor: string | undefined;
 let loading = true;
 let failed = false;
 let refreshing = false;
+let showingSaved = false;
 
 function date(post: FeedPost) {
   return Number.isFinite(post.date) ? post.date : 0;
@@ -68,6 +69,9 @@ function renderPosts() {
   } else if (loading) {
     status.textContent = refreshing ? `${shown.length} shown. Refreshing posts…`
       : posts.size ? `${shown.length} shown. Loading older posts…` : "Loading posts…";
+  } else if (showingSaved) {
+    status.textContent = `${shown.length} saved posts · Live updates are temporarily unavailable.`;
+    retry.hidden = false;
   } else {
     status.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? "post" : "posts"} from @KingOwenFYI`
       : posts.size ? "No posts match your search." : "FxTwitter has no posts available for this account.";
@@ -83,6 +87,7 @@ function addPosts(incoming: FeedPost[]) {
 }
 
 function acceptPage(page: FeedPage) {
+  showingSaved = page.fallback;
   if (page.cursor && seenCursors.has(page.cursor)) throw new Error("Repeated FxTwitter cursor");
   addPosts(page.posts);
   cursor = page.cursor;
