@@ -49,7 +49,7 @@ export function BlockInserter({onInsertImage, onClose}: BlockInserterProps) {
           <div key={category.id}>
             <div className="nav-group">{category.label}</div>
             {items.map((block) => (
-              <button key={block.type} type="button" className="slash-item" onClick={() => apply(block)}>
+              <button key={`${block.type}:${String(block.insert?.language ?? '')}`} type="button" className="slash-item" onClick={() => apply(block)}>
                 <span className="block-icon" aria-hidden="true">{block.icon}</span>
                 <span>
                   <strong>{block.label}</strong>
@@ -63,3 +63,4 @@ export function BlockInserter({onInsertImage, onClose}: BlockInserterProps) {
     </div>
   )
 }
+

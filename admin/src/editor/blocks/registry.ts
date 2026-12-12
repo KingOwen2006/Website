@@ -1,3 +1,4 @@
+import {codeLanguages} from "../../../../shared/code-languages";
 export type BlockCategory = 'text' | 'media' | 'design' | 'embeds'
 
 export type BlockDefinition = {
@@ -41,6 +42,12 @@ const blocks: BlockDefinition[] = [
   {type: 'unitEmbed', label: 'Embed', description: 'YouTube, Figma, audio, or model', aliases: ['embed', 'youtube', 'vimeo', 'twitter'], category: 'embeds', icon: '▣', kind: 'block', insert: {embedType: 'embed', src: ''}},
 ]
 
+const languageBlocks: BlockDefinition[] = codeLanguages.filter(([language]) => language !== 'text').map(([language, label]) => ({
+  type: 'codeBlock', label: `${label} code`, description: `Insert a ${label} code block`,
+  aliases: language === 'cpp' ? ['cpp', 'h', 'hpp', 'c++'] : language === 'python' ? ['python', 'py'] : language === 'kotlin' ? ['kotlin', 'kt'] : [language],
+  category: 'text', icon: '</>', kind: 'block', insert: {language, code: ''},
+}))
+
 const extraBlocks: BlockDefinition[] = []
 
 export function registerBlock(definition: BlockDefinition) {
@@ -48,7 +55,7 @@ export function registerBlock(definition: BlockDefinition) {
 }
 
 export function getBlocks() {
-  return [...blocks, ...extraBlocks]
+  return [...blocks, ...languageBlocks, ...extraBlocks]
 }
 
 export function getBlocksByCategory(category: BlockCategory) {
@@ -65,3 +72,4 @@ export function findBlock(query: string) {
     })
   })
 }
+

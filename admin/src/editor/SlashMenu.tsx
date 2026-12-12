@@ -109,7 +109,7 @@ export function SlashMenu({onInsertImage}: SlashMenuProps) {
       ) : (
         results.map((block, index) => (
           <button
-            key={block.type}
+            key={`${block.type}:${String(block.insert?.language ?? '')}`}
             type="button"
             className={index === selected ? 'slash-item is-active' : 'slash-item'}
             onMouseEnter={() => setSelected(index)}
@@ -130,3 +130,4 @@ export function SlashMenu({onInsertImage}: SlashMenuProps) {
     </div>
   )
 }
+

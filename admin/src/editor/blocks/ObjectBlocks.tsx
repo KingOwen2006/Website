@@ -1,3 +1,4 @@
+import {codeLanguage, codeLanguages} from "../../../../shared/code-languages";
 import type {DragEvent, ReactElement} from 'react'
 
 import {MediaPicker, type MediaAsset} from '../../components/MediaPicker'
@@ -402,7 +403,16 @@ export function ObjectBlock({
 
         {children}
 
-        <input placeholder="Language" value={node.language ?? ''} onChange={(event) => set({language: event.target.value})} />
+                <label>Language<select aria-label="Code language" value={codeLanguage(node.language, node.filename)} onChange={(event) => set({language: event.target.value})}>
+          {codeLanguages.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
+        <label>Import source file<input type="file" accept=".cpp,.cc,.cxx,.h,.hpp,.c,.py,.kt,.kts,.swift,.cs,.js,.ts,.jsx,.tsx,.html,.css,.json,.sh,.txt" onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (!file) return;
+          if (file.size > 200000) { window.alert('Choose a source file smaller than 200 KB.'); return; }
+          void file.text().then(code => set({code, filename: file.name, language: codeLanguage(undefined, file.name)}));
+        }} /></label>
 
         <input placeholder="Filename" value={node.filename ?? ''} onChange={(event) => set({filename: event.target.value})} />
 
@@ -660,5 +670,6 @@ export function ObjectBlock({
   )
 
 }
+
 
 
