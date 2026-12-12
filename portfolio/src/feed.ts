@@ -58,7 +58,7 @@ function parsePost(value: unknown): FeedPost | undefined {
       : typeof post.created_at === "string" ? Date.parse(post.created_at) : NaN,
     likes: count(post.likes),
     replies: count(post.replies),
-    reposts: count(post.reposts),
+    reposts: count(post.reposts ?? post.retweets),
     views: count(post.views),
     photo: typeof imageUrl === "string" && imageUrl.startsWith("https://pbs.twimg.com/")
       ? {
