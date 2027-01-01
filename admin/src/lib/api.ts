@@ -52,17 +52,29 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export class ApiError extends Error {
   constructor(message: string, readonly retryAfter = 0) {super(message)}
 }
-export function getAuthConfig() {
-  return request<{mode: 'google' | 'password'; publishableKey?: string}>('/api/auth/config')
-}
-export function exchangeGoogleToken(token: string) {
-  return request<{ok: true}>('/api/auth/login', {method: 'POST', headers: {Authorization: `Bearer ${token}`}, body: '{}'})
+export type AuthConfig = {
+  mode: 'clerk'
+  clerkConfigured: boolean
+  publishableKey?: string
+  overrideEnabled: boolean
 }
 
-export function login(password: string) {
-  return request<{ok: true}>('/api/auth/login', {
+export function getAuthConfig() {
+  return request<AuthConfig>('/api/auth/config')
+}
+
+export function exchangeClerkToken(token: string) {
+  return request<{ok: true; method: 'clerk'}>('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({password}),
+    headers: {Authorization: `Bearer ${token}`},
+    body: '{}',
+  })
+}
+
+export function loginWithOverride(password: string) {
+  return request<{ok: true; method: 'override'}>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({override: true, password}),
   })
 }
 
@@ -71,7 +83,7 @@ export function logout() {
 }
 
 export function me() {
-  return request<{ok: true; user: string}>('/api/auth/me')
+  return request<{ok: true; user: string; method?: 'clerk' | 'override'}>('/api/auth/me')
 }
 
 export async function query<T>(name: QueryName, params: Record<string, unknown> = {}) {

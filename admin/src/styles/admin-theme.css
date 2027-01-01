@@ -53,13 +53,57 @@
 }
 
 .admin-theme .login-card {
-  width: min(100%, 440px);
+  width: min(100%, 460px);
   display: grid;
   gap: 12px;
   padding: clamp(24px, 5vw, 40px);
   border-radius: 28px;
   background: linear-gradient(145deg, #171c24, #131419);
 }
+
+.admin-theme .login-clerk-section { display: grid; gap: 10px; }
+.admin-theme .login-clerk-host { display: flex; justify-content: center; width: 100%; min-width: 0; }
+.admin-theme .login-clerk-host .cl-rootBox,
+.admin-theme .login-clerk-host .cl-cardBox { width: 100%; max-width: 100%; box-shadow: none; }
+.admin-theme .login-clerk-host :is(
+  .cl-socialButtonsIconButton__apple,
+  .cl-socialButtonsIconButton__facebook,
+  .cl-socialButtonsBlockButton__apple,
+  .cl-socialButtonsBlockButton__facebook,
+  .cl-socialButtonsProviderIcon__apple,
+  .cl-socialButtonsProviderIcon__facebook
+) { display: none !important; }
+.admin-theme .login-clerk-host :is(.cl-socialButtons, .cl-socialButtonsRoot) {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  width: 100% !important;
+}
+.admin-theme .login-clerk-host :is(
+  .cl-socialButtonsIconButton__google,
+  .cl-socialButtonsBlockButton__google
+) {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 1 1 100% !important;
+}
+.admin-theme .login-muted { margin: 0; color: var(--wp-muted); font-size: .875rem; line-height: 1.5; text-align: center; }
+.admin-theme .login-muted code { padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-size: .82em; }
+.admin-theme .login-cooldown { margin: 0; color: #f4c27a; font-size: .875rem; text-align: center; }
+.admin-theme .login-divider { display: flex; align-items: center; gap: 12px; margin-block: 4px; color: var(--wp-muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
+.admin-theme .login-divider::before,
+.admin-theme .login-divider::after { content: ''; flex: 1; height: 1px; background: var(--wp-border); }
+.admin-theme .login-override-toggle {
+  justify-self: center;
+  padding: 6px 12px;
+  border: 1px solid var(--wp-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wp-muted);
+  font-size: .85rem;
+  cursor: pointer;
+}
+.admin-theme .login-override-toggle:hover { color: var(--wp-text); border-color: #9dceff; }
+.admin-theme .login-override-form { display: grid; gap: 10px; margin-top: 4px; }
 
 .admin-theme :is(.login-card h1, .page-title h1) {
   font-variation-settings: "wdth" 125;

@@ -5,6 +5,8 @@ import { cleanPortableTextBody } from '../../lib/cleanText'
 import { convertPhraseEmbedsInBody } from '../../lib/portableTextEmbeds'
 import { linkifyPortableText } from '../../lib/portableTextLinks'
 import UnitEmbed from './UnitEmbed'
+import UnitLogicBricks from './UnitLogicBricks'
+import UnitLogicNodes from './UnitLogicNodes'
 import { WordCount } from './WordCount'
 import UnitImageCompare from './UnitImageCompare'
 import UnitImageFigure from './UnitImageFigure'
@@ -69,6 +71,8 @@ const components: PortableTextComponents = {
         </pre>
       </figure>
     ),
+    logicBricks: ({ value }) => <UnitLogicBricks value={value} />,
+    logicNodes: ({ value }) => <UnitLogicNodes value={value} />,
     unitEmbed: ({ value }) => <UnitEmbed value={value} />,
     separator: () => <hr className="unit-separator" />,
     spacer: ({ value }) => <div className="unit-spacer" style={{ height: value?.height ?? 40 }} />,

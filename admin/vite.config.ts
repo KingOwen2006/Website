@@ -25,7 +25,9 @@ export default defineConfig(({mode}) => {
   const root = resolve(__dirname)
   Object.assign(process.env, loadEnv(mode, root, ''))
   loadDotEnv(resolve(root, '../.env'))
+  loadDotEnv(resolve(root, '../.env.local'))
   loadDotEnv(resolve(root, '.env'))
+  loadDotEnv(resolve(root, '.env.local'))
 
   return {
     base: process.env.BETA_ADMIN === 'true' ? '/admin/' : '/',

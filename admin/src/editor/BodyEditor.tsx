@@ -105,6 +105,8 @@ const objectTypes = [
   'imageGallery',
   'imageCompare',
   'codeBlock',
+  'logicBricks',
+  'logicNodes',
   'unitEmbed',
   'separator',
   'spacer',
@@ -424,7 +426,7 @@ function EditorChrome({
         if (!event.currentTarget.contains(event.relatedTarget as Node)) normalizeLinks()
       }}
       onPasteCapture={(event) => {
-        if ((event.target as HTMLElement).closest('.compare-edit')) return
+        if ((event.target as HTMLElement).closest('.compare-edit, .unode-editor, .upbge-editor')) return
         if ((event.target as HTMLElement).closest('.pt-editor') !== event.currentTarget) return
         const clipboardFiles = imageFilesFromClipboard(event.clipboardData)
         const files = clipboardFiles.length

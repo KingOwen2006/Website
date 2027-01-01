@@ -1,7 +1,7 @@
 import {createHmac, timingSafeEqual} from 'node:crypto'
 import {json, parseCookies, type ApiRequest, type ApiResponse} from './http.js'
 import {createClerkClient} from '@clerk/backend'
-import {MAX_ATTEMPTS, OWNER_EMAIL, isOwner, sessionMatches} from './login-policy.js'
+import {MAX_ATTEMPTS, OVERRIDE_SUBJECT, OWNER_EMAIL, isOwner, sessionMatches} from './login-policy.js'
 import {clientKey, reserveAttempt, clearAttempts, claimAlert, markAlertSent} from './login-store.js'
 import {mailTransport, sender, unseal} from './order-mail.js'
 import {DatabaseSync} from 'node:sqlite'
@@ -9,21 +9,46 @@ import {existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 
 const COOKIE = 'ko_admin_session'
-const MAX_AGE = 60 * 60 * 24 * 7
-const googleMode = () => process.env.ADMIN_AUTH_MODE === 'google'
-const sessionAge = () => googleMode() ? 60 * 60 : MAX_AGE
+const SESSION_AGE = 60 * 60
+
+type SessionMethod = 'clerk' | 'override'
+type SessionPayload = {
+  sub: string
+  version: 2
+  auth: SessionMethod
+  exp: number
+}
+
+function ownerEmail() {
+  return (process.env.ADMIN_OWNER_EMAIL?.trim() || OWNER_EMAIL).toLowerCase()
+}
+
+function publishableKey() {
+  return process.env.CLERK_PUBLISHABLE_KEY?.trim() || process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() || ''
+}
+
+function clerkConfigured() {
+  return Boolean(publishableKey() && process.env.CLERK_SECRET_KEY?.trim())
+}
+
+function overridePassword() {
+  return process.env.ADMIN_OVERRIDE_PASSWORD?.trim() || process.env.ADMIN_PASSWORD?.trim() || ''
+}
+
 function adminOrigin() {
   const value = process.env.ADMIN_ORIGIN
   if (value) return new URL(value).origin
   if (!process.env.VERCEL && process.env.NODE_ENV !== 'production') return 'http://127.0.0.1:3333'
   throw new Error('Missing ADMIN_ORIGIN')
 }
+
 function sameOrigin(req: ApiRequest, res: ApiResponse) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.headers.origin === adminOrigin()) return true
   json(res, 403, {error: 'Open the admin directly to sign in.'})
   return false
 }
+
 function gmailPassword() {
   if (process.env.ADMIN_ALERT_GMAIL_APP_PASSWORD) return process.env.ADMIN_ALERT_GMAIL_APP_PASSWORD
   // Reuse the existing encrypted local Gmail connection; never expose it to the browser.
@@ -39,6 +64,7 @@ function gmailPassword() {
   }
   return undefined
 }
+
 async function securityAlert() {
   // One alert window for the owner, even if an attacker rotates client addresses.
   const key = clientKey('owner-security-alert')
@@ -48,9 +74,12 @@ async function securityAlert() {
   if (!password) {console.error('Admin security alert pending: Gmail is not configured'); return}
   const transport = mailTransport(password)
   try {
-    const result = await transport.sendMail({from: `KingOwen <${sender}>`, to: OWNER_EMAIL,
+    const result = await transport.sendMail({
+      from: `KingOwen <${sender}>`,
+      to: ownerEmail(),
       subject: 'KingOwen admin · Sign-in attempts blocked',
-      text: `Three unsuccessful admin access attempts were detected. This browser connection is blocked for 15 minutes.\n\nIf this was you, wait for the cooldown, then sign in with your Google account at ${adminOrigin()}/login. Google may ask you to approve on your phone using its own verification settings.\n\nThis message cannot approve access. No delivery or payment information is included.`})
+      text: `Three unsuccessful admin access attempts were detected. This browser connection is blocked for 15 minutes.\n\nIf this was you, wait for the cooldown, then sign in with Clerk at ${adminOrigin()}/login.\n\nThis message cannot approve access. No delivery or payment information is included.`,
+    })
     if (result.accepted?.length) await markAlertSent(key)
   } catch {console.error('Admin security alert pending: Gmail could not send; will retry on a subsequent blocked attempt')}
   finally {transport.close()}
@@ -58,7 +87,13 @@ async function securityAlert() {
 
 export async function handleAuthConfig(_req: ApiRequest, res: ApiResponse) {
   res.setHeader('Cache-Control', 'no-store')
-  json(res, 200, {mode: googleMode() ? 'google' : 'password', publishableKey: googleMode() ? process.env.CLERK_PUBLISHABLE_KEY : undefined})
+  const hasClerk = clerkConfigured()
+  json(res, 200, {
+    mode: 'clerk',
+    clerkConfigured: hasClerk,
+    publishableKey: hasClerk ? publishableKey() : undefined,
+    overrideEnabled: Boolean(overridePassword()),
+  })
 }
 
 function secret() {
@@ -67,50 +102,57 @@ function secret() {
   return value
 }
 
-function password() {
-  const value = process.env.ADMIN_PASSWORD?.trim()
-  if (!value) throw new Error('Missing ADMIN_PASSWORD')
-  return value
-}
-
 function sign(payload: string) {
   return createHmac('sha256', secret()).update(payload).digest('base64url')
 }
 
-function encodeSession() {
-  const payload = Buffer.from(JSON.stringify({sub: googleMode() ? OWNER_EMAIL : 'admin', version: googleMode() ? 2 : undefined, exp: Date.now() + sessionAge() * 1000})).toString('base64url')
+function encodeSession(method: SessionMethod) {
+  const data: SessionPayload = {
+    sub: method === 'clerk' ? ownerEmail() : OVERRIDE_SUBJECT,
+    version: 2,
+    auth: method,
+    exp: Date.now() + SESSION_AGE * 1000,
+  }
+  const payload = Buffer.from(JSON.stringify(data)).toString('base64url')
   return `${payload}.${sign(payload)}`
 }
 
-function verifySession(token?: string) {
-  if (!token) return false
+function readSession(token?: string): SessionPayload | null {
+  if (!token) return null
   const [payload, signature, extra] = token.split('.')
-  if (extra) return false
-  if (!payload || !signature) return false
+  if (extra || !payload || !signature) return null
   const expected = sign(payload)
   const left = Buffer.from(signature)
   const right = Buffer.from(expected)
-  if (left.length !== right.length || !timingSafeEqual(left, right)) return false
+  if (left.length !== right.length || !timingSafeEqual(left, right)) return null
   try {
     const data: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
-    return typeof data === 'object' && data !== null && sessionMatches(data, googleMode())
+    if (typeof data !== 'object' || data === null) return null
+    if (!sessionMatches(data as Record<string, unknown>, ownerEmail())) return null
+    const parsed = data as Partial<SessionPayload>
+    return {
+      sub: String(parsed.sub),
+      version: 2,
+      auth: parsed.auth === 'override' || parsed.sub === OVERRIDE_SUBJECT ? 'override' : 'clerk',
+      exp: Number(parsed.exp),
+    }
   } catch {
-    return false
+    return null
   }
 }
 
-function cookieOptions() {
+function cookieOptions(maxAge = SESSION_AGE) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : ''
-  return `Path=/; HttpOnly; SameSite=Lax; Max-Age=${sessionAge()}${secure}`
+  return `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`
 }
 
 export function isAuthenticated(req: ApiRequest) {
   const cookies = req.cookies ?? parseCookies(req.headers.cookie)
-  return verifySession(cookies[COOKIE])
+  return readSession(cookies[COOKIE]) !== null
 }
 
 export function requireAuth(req: ApiRequest, res: ApiResponse) {
-  if (googleMode() && req.method !== 'GET' && req.method !== 'HEAD' && !sameOrigin(req, res)) return false
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !sameOrigin(req, res)) return false
   if (isAuthenticated(req)) return true
   json(res, 401, {error: 'Unauthorized'})
   return false
@@ -128,53 +170,93 @@ export async function handleLogin(req: ApiRequest, res: ApiResponse) {
     json(res, 405, {error: 'Method not allowed'})
     return
   }
+  if (!sameOrigin(req, res)) return
 
-  if (googleMode()) {await handleGoogleLogin(req, res); return}
-  const body = (req.body ?? {}) as {password?: string}
-  const submitted = String(body.password ?? '')
-  if (!submitted || !safeEqual(submitted, password())) {
-    json(res, 401, {error: 'Invalid password'})
+  const authorization = req.headers.authorization
+  const hasBearer = Boolean(authorization?.startsWith('Bearer '))
+  const body = (req.body ?? {}) as {password?: unknown; override?: unknown}
+  const submittedPassword = typeof body.password === 'string' ? body.password : ''
+
+  if (hasBearer && !clerkConfigured()) {
+    json(res, 503, {error: 'Clerk sign-in is not configured.'})
     return
   }
 
-  res.setHeader('Set-Cookie', `${COOKIE}=${encodeSession()}; ${cookieOptions()}`)
-  json(res, 200, {ok: true})
-}
-
-async function handleGoogleLogin(req: ApiRequest, res: ApiResponse) {
-  if (!sameOrigin(req, res)) return
-  if (!process.env.CLERK_SECRET_KEY || !process.env.CLERK_PUBLISHABLE_KEY) {
-    json(res, 503, {error: 'Google sign-in is being configured.'}); return
-  }
   // Vercel overwrites x-vercel-forwarded-for. Ignore user-controlled x-forwarded-for.
   const forwarded = req.headers['x-vercel-forwarded-for']
-  const address = process.env.VERCEL ? (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : 'unknown') : req.socket.remoteAddress || 'local'
-  const key = clientKey(address)
+  const address = process.env.VERCEL
+    ? (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : 'unknown')
+    : req.socket.remoteAddress || 'local'
+
+  let key: string
   let attempt: Awaited<ReturnType<typeof reserveAttempt>>
-  try {attempt = await reserveAttempt(key)}
-  catch {json(res, 503, {error: 'Sign-in protection is temporarily unavailable. Please try later.'}); return}
-  const reject = async () => {
+  try {
+    key = clientKey(address)
+    attempt = await reserveAttempt(key)
+  } catch {
+    json(res, 503, {error: 'Sign-in protection is temporarily unavailable. Please try later.'})
+    return
+  }
+
+  const reject = async (message: string) => {
     if (attempt.attempts >= MAX_ATTEMPTS) {
       await securityAlert().catch(() => console.error('Admin security alert could not be queued'))
       const retryAfter = Math.max(1, Math.ceil((attempt.expires - Date.now()) / 1000))
       res.setHeader('Retry-After', retryAfter)
       json(res, 429, {error: 'Too many unsuccessful attempts. Please wait before trying again.', retryAfter})
-    } else json(res, 401, {error: 'Access is limited to the verified KingOwen Google account.'})
+    } else {
+      json(res, 401, {error: message})
+    }
   }
-  if (attempt.attempts > MAX_ATTEMPTS) {await reject(); return}
-  try {
-    const authorization = req.headers.authorization
-    if (!authorization?.startsWith('Bearer ') || authorization.length > 16000) {await reject(); return}
-    const client = createClerkClient({secretKey: process.env.CLERK_SECRET_KEY, publishableKey: process.env.CLERK_PUBLISHABLE_KEY})
-    const state = await client.authenticateRequest(new Request(`${adminOrigin()}/api/auth/login`, {headers: {Authorization: authorization}}), {authorizedParties: [adminOrigin()], acceptsToken: 'session_token'})
-    const identity = state.toAuth()
-    if (!identity?.userId || identity.sessionClaims?.azp !== adminOrigin()) {await reject(); return}
-    const user = await client.users.getUser(identity.userId)
-    if (!isOwner(user, process.env.ADMIN_CLERK_USER_ID)) {await reject(); return}
-  } catch {await reject(); return}
-  await clearAttempts(key)
-  res.setHeader('Set-Cookie', `${COOKIE}=${encodeSession()}; ${cookieOptions()}`)
-  json(res, 200, {ok: true})
+
+  if (attempt.attempts > MAX_ATTEMPTS) {
+    await reject('Too many unsuccessful attempts. Please wait before trying again.')
+    return
+  }
+
+  if (hasBearer && authorization) {
+    if (authorization.length > 16000) {
+      await reject('Access is limited to the verified KingOwen Clerk account.')
+      return
+    }
+    try {
+      const client = createClerkClient({
+        secretKey: process.env.CLERK_SECRET_KEY!.trim(),
+        publishableKey: publishableKey(),
+      })
+      const state = await client.authenticateRequest(
+        new Request(`${adminOrigin()}/api/auth/login`, {headers: {Authorization: authorization}}),
+        {authorizedParties: [adminOrigin()], acceptsToken: 'session_token'},
+      )
+      const identity = state.toAuth()
+      if (!identity?.userId || identity.sessionClaims?.azp !== adminOrigin()) {
+        await reject('Access is limited to the verified KingOwen Clerk account.')
+        return
+      }
+      const user = await client.users.getUser(identity.userId)
+      if (!isOwner(user, process.env.ADMIN_CLERK_USER_ID?.trim(), ownerEmail())) {
+        await reject('Access is limited to the verified KingOwen Clerk account.')
+        return
+      }
+    } catch {
+      await reject('Access is limited to the verified KingOwen Clerk account.')
+      return
+    }
+    await clearAttempts(key)
+    res.setHeader('Set-Cookie', `${COOKIE}=${encodeSession('clerk')}; ${cookieOptions()}`)
+    json(res, 200, {ok: true, method: 'clerk'})
+    return
+  }
+
+  const expectedOverride = overridePassword()
+  if (submittedPassword && expectedOverride && safeEqual(submittedPassword, expectedOverride)) {
+    await clearAttempts(key)
+    res.setHeader('Set-Cookie', `${COOKIE}=${encodeSession('override')}; ${cookieOptions()}`)
+    json(res, 200, {ok: true, method: 'override'})
+    return
+  }
+
+  await reject(expectedOverride ? 'Invalid override password.' : 'Sign in with Clerk or configure a manual override password.')
 }
 
 export async function handleLogout(req: ApiRequest, res: ApiResponse) {
@@ -182,8 +264,8 @@ export async function handleLogout(req: ApiRequest, res: ApiResponse) {
     json(res, 405, {error: 'Method not allowed'})
     return
   }
-  if (googleMode() && !sameOrigin(req, res)) return
-  res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
+  if (!sameOrigin(req, res)) return
+  res.setHeader('Set-Cookie', `${COOKIE}=; ${cookieOptions(0)}`)
   json(res, 200, {ok: true})
 }
 
@@ -193,9 +275,11 @@ export async function handleMe(req: ApiRequest, res: ApiResponse) {
     json(res, 405, {error: 'Method not allowed'})
     return
   }
-  if (!isAuthenticated(req)) {
+  const cookies = req.cookies ?? parseCookies(req.headers.cookie)
+  const session = readSession(cookies[COOKIE])
+  if (!session) {
     json(res, 401, {error: 'Unauthorized'})
     return
   }
-  json(res, 200, {ok: true, user: 'admin'})
+  json(res, 200, {ok: true, user: session.sub, method: session.auth})
 }

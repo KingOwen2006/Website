@@ -116,6 +116,8 @@ export const unit = defineType({
         defineArrayMember({type: 'imageGallery', title: 'Gallery'}),
         defineArrayMember({type: 'imageCompare', title: 'Image Compare'}),
         defineArrayMember({type: 'codeBlock'}),
+        defineArrayMember({type: 'logicBricks'}),
+        defineArrayMember({type: 'logicNodes'}),
         defineArrayMember({type: 'unitEmbed'}),
         defineArrayMember({type: 'separator'}),
         defineArrayMember({type: 'spacer'}),

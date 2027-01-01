@@ -1,6 +1,5 @@
 import {useState} from 'react'
-import {UnitPreviewLayout} from '@site/components/experience/UnitPreviewLayout'
-import '@site/styles/experience-cms.css'
+import {BetaArticlePreview} from './BetaArticlePreview'
 import {imageUrl} from '../lib/image'
 import type {PostDoc} from '../lib/document/types'
 
@@ -31,14 +30,12 @@ export function PostPreview({post}: {post: PostDoc}) {
         ))}
       </div>
       <div className="preview-frame" style={{width: WIDTHS[device]}}>
-        <UnitPreviewLayout
+        <BetaArticlePreview
           unit={{
             title: post.title,
             summary: post.summary,
             body: post.body,
             chapter: post.chapter,
-            categories: post.categories,
-            tags: post.tags,
             thumbnail,
           }}
         />

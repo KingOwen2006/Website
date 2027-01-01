@@ -1,0 +1,526 @@
+/* Clean Blender/UPBGE Logic Node Editor canvas inside Admin */
+
+.unode-editor {
+  border: 1px solid var(--wp-border, #323640);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1d1f24;
+  color: #e6e9ef;
+  font-family: 'Google Sans Flex Variable', system-ui, sans-serif;
+  user-select: none;
+}
+
+.unode-stage {
+  position: relative;
+  height: 480px;
+  overflow: hidden;
+  cursor: grab;
+  background-color: #1d1d1d;
+  background-image:
+    radial-gradient(circle, #ffffff14 1px, transparent 1px),
+    radial-gradient(circle, #ffffff08 1px, transparent 1px);
+  background-size: 80px 80px, 20px 20px;
+}
+
+.unode-stage:focus-visible {
+  outline: 2px solid var(--setting-accent, #9dceff);
+  outline-offset: -2px;
+}
+
+.unode-stage:active {
+  cursor: grabbing;
+}
+
+.unode-stage.is-wiring {
+  cursor: crosshair;
+}
+
+/* Minimal Blender-style floating HUD pills inside the canvas */
+.unode-hud {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.unode-hud > * {
+  pointer-events: auto;
+}
+
+.unode-hud--top {
+  top: 10px;
+  left: 10px;
+  right: 10px;
+}
+
+.unode-hud--bottom {
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  justify-content: space-between;
+}
+
+.unode-hud-btn {
+  padding: 5px 10px;
+  border: 1px solid #ffffff22;
+  border-radius: 8px;
+  background: rgb(22 24 30 / 88%);
+  backdrop-filter: blur(10px);
+  color: #e6e9ef;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.unode-hud-btn:hover {
+  border-color: #9dceff;
+  color: #fff;
+}
+
+.unode-hud-btn.is-accent {
+  background: #c2640c;
+  border-color: #e87d0d;
+  color: #fff;
+}
+
+.unode-hud-btn.is-primary {
+  background: #2b63c2;
+  border-color: #4c86e8;
+  color: #fff;
+}
+
+.unode-hud-status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(20 22 28 / 82%);
+  backdrop-filter: blur(8px);
+  color: #aeb8c7;
+  font-size: 0.74rem;
+}
+
+.unode-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border: 1px solid #ffffff1a;
+  border-radius: 9px;
+  background: rgb(20 22 28 / 85%);
+  backdrop-filter: blur(8px);
+}
+
+.unode-zoom button {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #e6e9ef;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.unode-zoom button:hover {
+  background: #ffffff18;
+}
+
+.unode-zoom span {
+  min-width: 38px;
+  text-align: center;
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+  color: #c2cad6;
+}
+
+/* Floating Add Node & Paste overlays inside the canvas */
+.unode-overlay {
+  position: absolute;
+  top: 48px;
+  left: 10px;
+  right: 10px;
+  z-index: 15;
+  padding: 12px;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  background: rgb(21 23 29 / 96%);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 44px #00000099;
+}
+
+.unode-add-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.unode-add-head input {
+  flex: 1;
+  padding: 7px 11px;
+  border: 1px solid #ffffff22;
+  border-radius: 8px;
+  background: #101216;
+  color: #fff;
+  font-size: 0.84rem;
+}
+
+.unode-add-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.unode-add-group {
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+  background: #1f222a;
+  overflow: hidden;
+}
+
+.unode-add-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 2px solid #4c515c;
+  font-size: 0.71rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #cfd6e3;
+}
+
+.unode-cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.unode-add-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+}
+
+.unode-add-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #e6e9ef;
+  text-align: left;
+  cursor: pointer;
+}
+
+.unode-add-item:hover {
+  background: #ffffff14;
+}
+
+.unode-add-item strong {
+  font-size: 0.79rem;
+  font-weight: 600;
+}
+
+.unode-add-item span {
+  font-size: 0.67rem;
+  font-family: Consolas, 'Cascadia Code', monospace;
+  color: #8f98a8;
+}
+
+.unode-paste-box p {
+  margin: 0 0 8px;
+  font-size: 0.81rem;
+  color: #c2cad6;
+}
+
+.unode-paste-box code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #ffffff14;
+}
+
+.unode-paste-box textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ffffff20;
+  border-radius: 8px;
+  background: #0d0f13;
+  color: #e6e9ef;
+  font-family: Consolas, 'Cascadia Code', monospace;
+  font-size: 0.78rem;
+}
+
+.unode-paste-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.unode-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.unode-wires {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.unode-noodle-group {
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.unode-noodle-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+}
+
+.unode-noodle-shadow {
+  fill: none;
+  stroke: #00000088;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.unode-noodle {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  transition: stroke-width 120ms ease;
+}
+
+.unode-noodle-group:hover .unode-noodle {
+  stroke-width: 4.2;
+  filter: drop-shadow(0 0 5px #ffffff55);
+}
+
+.unode-card {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid #1a1a1a;
+  border-radius: 8px;
+  background: #2c2c2c;
+  box-shadow: 0 6px 16px #00000066;
+}
+
+.unode-card.is-selected {
+  box-shadow: 0 0 0 1.5px #e35d5d, 0 10px 24px #00000088;
+  z-index: 5;
+}
+
+.unode-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 3px 6px;
+  border-radius: 7px 7px 0 0;
+  cursor: move;
+  color: #f3f3f3;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.unode-card.is-collapsed .unode-header {
+  border-radius: 7px;
+}
+
+.unode-collapse,
+.unode-icon-btn {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #f3f3f3;
+  font-size: 0.74rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.unode-icon-btn.is-del:hover {
+  background: #b92c2c;
+}
+
+.unode-label-input {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #f3f3f3;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.unode-label-input:focus {
+  border-color: #ffffff55;
+  background: #00000033;
+  outline: none;
+}
+
+.unode-body {
+  padding: 6px 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.unode-sockets {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.unode-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 0 10px;
+  font-size: 0.74rem;
+  color: #d8d8d8;
+}
+
+.unode-row--out {
+  justify-content: flex-end;
+}
+
+.unode-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.unode-sock-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unode-owner {
+  margin-left: auto;
+  color: #cfcfcf;
+}
+
+.unode-socket {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: 1.5px solid #1a1a1a;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: transform 110ms ease, box-shadow 110ms ease;
+}
+
+.unode-socket--in {
+  left: -6px;
+}
+
+.unode-socket--out {
+  right: -6px;
+}
+
+.unode-socket:hover,
+.unode-socket.is-pending,
+.unode-socket.is-target:hover {
+  transform: translateY(-50%) scale(1.32);
+  box-shadow: 0 0 0 3px #ffffff44;
+}
+
+.unode-socket.is-pending {
+  box-shadow: 0 0 0 3px #e35d5d;
+}
+
+.unode-dropdown,
+.unode-input {
+  margin: 0 8px;
+  min-width: 0;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid #1a1a1a;
+  border-radius: 4px;
+  background: #1b1b1b;
+  color: #ececec;
+  font-size: 0.74rem;
+}
+
+.unode-dropdown {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #cfcfcf 50%), linear-gradient(135deg, #cfcfcf 50%, transparent 50%);
+  background-position: calc(100% - 12px) 9px, calc(100% - 7px) 9px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.unode-row .unode-input {
+  margin: 0 0 0 auto;
+  width: 78px;
+}
+
+.unode-input--num {
+  width: 58px;
+  text-align: right;
+}
+
+.unode-input--object,
+.unode-stack .unode-input {
+  width: auto;
+  margin: 0 8px;
+}
+
+.unode-bool,
+.unode-prop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 0 10px;
+  font-size: 0.74rem;
+  color: #d8d8d8;
+  cursor: pointer;
+}
+
+.unode-xyz {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.unode-xyz button {
+  min-width: 18px;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: #1b1b1b;
+  color: #8a8a8a;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+
+.unode-xyz button.is-on {
+  background: #3d6ea8;
+  color: #fff;
+}

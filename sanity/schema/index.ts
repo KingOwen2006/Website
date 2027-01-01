@@ -3,6 +3,8 @@ import {author} from './author'
 import {buttonBlock} from './buttonBlock'
 import {chapter} from './chapter'
 import {codeBlock} from './codeBlock'
+import {logicBricks} from './logicBricks'
+import {logicNodes} from './logicNodes'
 import {columns} from './columns'
 import {layoutRow} from './layoutRow'
 import {imageCompare} from './imageCompare'
@@ -22,6 +24,8 @@ export const schemaTypes = [
   buttonBlock,
   chapter,
   codeBlock,
+  logicBricks,
+  logicNodes,
   columns,
   layoutRow,
   imageCompare,

@@ -34,6 +34,8 @@ export const postEditorSchema = defineSchema({
     {name: 'imageGallery', fields: [arrayField('images'), stringField('layout'), numberField('columns')]},
     {name: 'imageCompare', fields: [objectField('before'), objectField('after'), stringField('caption')]},
     {name: 'codeBlock', fields: [stringField('language'), stringField('filename'), stringField('code')]},
+    {name: 'logicBricks', fields: [stringField('title'), stringField('objectName'), stringField('caption'), stringField('data')]},
+    {name: 'logicNodes', fields: [stringField('title'), stringField('treeName'), stringField('caption'), stringField('data')]},
     {
       name: 'unitEmbed',
       fields: [stringField('embedType'), stringField('src'), stringField('href'), stringField('linkText')],

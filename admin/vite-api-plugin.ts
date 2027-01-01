@@ -1,8 +1,12 @@
+import {readFile, stat} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import type {IncomingMessage, ServerResponse} from 'node:http'
 import type {Plugin} from 'vite'
 import {matchRoute} from './api/_lib/router'
 import {parseCookies, wrap, type ApiRequest, type ApiResponse} from './api/_lib/http'
 import {runOrderWorker} from './api/_lib/orders'
+import {parseUpbgeBlendNodes} from '../shared/upbge-blend-parser'
 
 function wrapResponse(res: ServerResponse): ApiResponse {
   const apiRes = res as ApiResponse
@@ -44,6 +48,37 @@ export function adminApiPlugin(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith('/api/')) {
           next()
+          return
+        }
+
+        // Local-only bridge: reads UPBGE's native node copybuffer (`%TEMP%/copybuffer_nodes.blend`)
+        // written by UPBGE's `source/blender/editors/space_node/clipboard.cc` on Ctrl+C.
+        const urlPath = req.url.split('?')[0]
+        if (urlPath === '/api/upbge-clipboard' && (req.method ?? 'GET') === 'GET') {
+          const copybufferPath = join(tmpdir(), 'copybuffer_nodes.blend')
+          try {
+            const [buf, info] = await Promise.all([readFile(copybufferPath), stat(copybufferPath)])
+            const tree = parseUpbgeBlendNodes(buf)
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.setHeader('Cache-Control', 'no-store')
+            res.end(JSON.stringify({ok: true, tree, mtimeMs: info.mtimeMs, source: copybufferPath}))
+          } catch (error) {
+            const code = (error as NodeJS.ErrnoException)?.code
+            res.statusCode = code === 'ENOENT' ? 404 : 422
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.end(
+              JSON.stringify({
+                ok: false,
+                error:
+                  code === 'ENOENT'
+                    ? 'No copied UPBGE nodes found yet — select your nodes in UPBGE and press Ctrl+C first.'
+                    : error instanceof Error
+                      ? error.message
+                      : 'Could not read UPBGE copybuffer_nodes.blend',
+              }),
+            )
+          }
           return
         }
 

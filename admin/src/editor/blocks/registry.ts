@@ -1,4 +1,6 @@
 import {codeLanguages} from "../../../../shared/code-languages";
+import {createStarterLogicBricks} from "../../../../shared/upbge-logic-bricks";
+import {createStarterLogicNodes} from "../../../../shared/upbge-logic-nodes";
 export type BlockCategory = 'text' | 'media' | 'design' | 'embeds'
 
 export type BlockDefinition = {
@@ -40,6 +42,8 @@ const blocks: BlockDefinition[] = [
   {type: 'columns', label: 'Columns', description: 'Two or three columns of text', aliases: ['columns', 'cols'], category: 'design', icon: '▥', kind: 'block', insert: {items: [{_key: 'a', text: ''}, {_key: 'b', text: ''}]}},
   {type: 'buttonBlock', label: 'Button', description: 'Add a call-to-action button', aliases: ['button', 'cta'], category: 'design', icon: '⬤', kind: 'block', insert: {label: 'Learn more', href: '', style: 'primary'}},
   {type: 'unitEmbed', label: 'Embed', description: 'YouTube, Figma, audio, or model', aliases: ['embed', 'youtube', 'vimeo', 'twitter'], category: 'embeds', icon: '▣', kind: 'block', insert: {embedType: 'embed', src: ''}},
+  {type: 'logicBricks', label: 'UPBGE Logic Bricks', description: 'Replicate or paste UPBGE sensors, controllers & actuators', aliases: ['logic_bricks', 'logic bricks', 'upbge', 'bricks', 'logic'], category: 'embeds', icon: '⚡', kind: 'block', insert: {title: 'UPBGE Logic Bricks', objectName: 'Player', caption: '', data: JSON.stringify(createStarterLogicBricks())}},
+  {type: 'logicNodes', label: 'UPBGE Logic Nodes', description: 'Interactive UPBGE BGELogicTree node editor with copy/paste from UPBGE', aliases: ['logic_nodes', 'logic nodes', 'nodes', 'upbge nodes', 'node tree'], category: 'embeds', icon: '◈', kind: 'block', insert: {title: 'UPBGE Logic Node Tree', treeName: 'NL_PlayerMovement', caption: '', data: JSON.stringify(createStarterLogicNodes())}},
 ]
 
 const languageBlocks: BlockDefinition[] = codeLanguages.filter(([language]) => language !== 'text').map(([language, label]) => ({
@@ -67,7 +71,7 @@ export function findBlock(query: string) {
   return getBlocks().filter((block) => {
     if (!needle) return true
     return block.aliases.some((alias) => {
-      const hay = alias.toLowerCase()
+      const hay = alias.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
       return hay.startsWith(needle) || hay.includes(needle)
     })
   })

@@ -9,7 +9,9 @@ import {
   Upload,
 } from '@thatjoshguy/oneui-icons'
 import {logout, runScheduledPublish} from '../lib/api'
+import {signOutClerk} from '../lib/clerk-login'
 import {useAuth} from '../lib/auth'
+import {BETA_ACCENTS, applyBetaPreferences, readBetaPreferences, saveBetaPreferences, type BetaAccent} from '../lib/beta-theme'
 
 type NavIcon = ComponentType<{size?: number | string; color?: string}>
 
@@ -25,6 +27,7 @@ const MAIN_POST_LINKS: ReadonlyArray<PostNavLink> = [
   {to: '/posts/year-2', label: 'Year 2', glyph: 'YR2'},
   {to: '/posts/drafts', label: 'Drafts', icon: EditOutline},
   {to: '/posts/published', label: 'Published', icon: Upload},
+  {to: '/sandbox', label: 'Sandbox', glyph: 'TEST'},
 ]
 
 const TRASH_LINK: PostNavLink = {to: '/posts/trash', label: 'Trash', icon: DeleteOutline}
@@ -75,6 +78,7 @@ export function AdminShell() {
   const {refresh} = useAuth()
   const location = useLocation()
   const [navCollapsed, setNavCollapsed] = useState(readCollapsed)
+  const [prefs, setPrefs] = useState(readBetaPreferences)
   const showLogout = !isPostEditPath(location.pathname)
   const navRef = useRef<HTMLElement>(null)
   const tabRefs = useRef<(HTMLElement | null)[]>([])
@@ -90,6 +94,23 @@ export function AdminShell() {
   useEffect(() => {
     localStorage.setItem(NAV_COLLAPSED_KEY, String(navCollapsed))
   }, [navCollapsed])
+
+  useEffect(() => {
+    applyBetaPreferences(prefs)
+  }, [prefs])
+
+  const toggleTheme = () => {
+    const resolvedDark = document.documentElement.dataset.theme !== 'light'
+    const next = {...prefs, theme: resolvedDark ? ('light' as const) : ('dark' as const)}
+    setPrefs(next)
+    saveBetaPreferences(next)
+  }
+
+  const pickAccent = (accent: BetaAccent) => {
+    const next = {...prefs, accent}
+    setPrefs(next)
+    saveBetaPreferences(next)
+  }
 
   return (
     <div className={`admin-shell${navCollapsed ? ' nav-collapsed' : ''}`}>
@@ -118,6 +139,24 @@ export function AdminShell() {
           </div>
           <div className="admin-nav-footer">
             <PostNavItem link={TRASH_LINK} tabRef={(node) => { tabRefs.current[MAIN_POST_LINKS.length] = node }} />
+            <div className="admin-theme-controls" aria-label="Beta theme and accent">
+              <button type="button" className="admin-theme-toggle" onClick={toggleTheme} title="Toggle dark / light theme">
+                {prefs.theme === 'light' ? '☀ Light' : '☾ Dark'}
+              </button>
+              <div className="admin-accent-swatches" role="group" aria-label="Accent colour">
+                {BETA_ACCENTS.map((accent) => (
+                  <button
+                    key={accent}
+                    type="button"
+                    className={`admin-accent-dot admin-accent-dot--${accent}`}
+                    aria-label={`${accent} accent`}
+                    aria-pressed={prefs.accent === accent}
+                    title={accent}
+                    onClick={() => pickAccent(accent)}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         </nav>
       </aside>
@@ -135,7 +174,7 @@ export function AdminShell() {
             className="admin-pill admin-logout-floating"
             type="button"
             onClick={async () => {
-              await logout()
+              await Promise.allSettled([logout(), signOutClerk()])
               await refresh()
               navigate('/login', {replace: true})
             }}

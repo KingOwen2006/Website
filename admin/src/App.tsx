@@ -13,6 +13,7 @@ import {LoginPage} from './pages/LoginPage'
 import {MediaPage} from './pages/MediaPage'
 import {PostEditPage} from './pages/PostEditPage'
 import {PostsPage} from './pages/PostsPage'
+import {SandboxPage} from './pages/SandboxPage'
 import {TaxonomiesPage} from './pages/TaxonomiesPage'
 import {TaxonomyEditPage} from './pages/TaxonomyEditPage'
 
@@ -46,6 +47,7 @@ export function App() {
           >
             <Route path="/" element={<Navigate to="/posts" replace />} />
             <Route path="/posts" element={<PostsPage />} />
+            <Route path="/sandbox" element={<SandboxPage />} />
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/orders" element={<LocalOrders><OrdersPage /></LocalOrders>} />
             <Route path="/orders/email-settings" element={<LocalOrders><OrderEmailSettingsPage /></LocalOrders>} />

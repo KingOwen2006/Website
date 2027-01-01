@@ -23,6 +23,8 @@ import {ImageComparePreview, EmbedPreview, ImageGalleryPreview, ImagePreview} fr
 import {IMAGE_DRAG_MIME, useBlockActions} from './useBlockActions'
 import {LayoutRow} from './LayoutRow'
 import {ImageCompareEditor} from './ImageCompareEditor'
+import {LogicBricksEditor} from './LogicBricksEditor'
+import {LogicNodesEditor} from './LogicNodesEditor'
 import {editableRow, type LayoutBlock} from '../rows'
 
 
@@ -42,6 +44,14 @@ type Node = Record<string, unknown> & {
   language?: string
 
   filename?: string
+
+  title?: string
+
+  objectName?: string
+
+  treeName?: string
+
+  data?: string
 
   src?: string
 
@@ -394,6 +404,36 @@ export function ObjectBlock({
   }
 
 
+
+  if (node._type === 'logicBricks') {
+    return (
+      <BlockWrapper node={node} attributes={attributes} label="UPBGE Logic Bricks">
+        {children}
+        <LogicBricksEditor
+          title={typeof node.title === 'string' ? node.title : undefined}
+          objectName={typeof node.objectName === 'string' ? node.objectName : undefined}
+          caption={typeof node.caption === 'string' ? node.caption : undefined}
+          data={typeof node.data === 'string' ? node.data : undefined}
+          onChange={(patch) => set(patch)}
+        />
+      </BlockWrapper>
+    )
+  }
+
+  if (node._type === 'logicNodes') {
+    return (
+      <BlockWrapper node={node} attributes={attributes} label="UPBGE Logic Nodes">
+        {children}
+        <LogicNodesEditor
+          title={typeof node.title === 'string' ? node.title : undefined}
+          treeName={typeof node.treeName === 'string' ? node.treeName : undefined}
+          caption={typeof node.caption === 'string' ? node.caption : undefined}
+          data={typeof node.data === 'string' ? node.data : undefined}
+          onChange={(patch) => set(patch)}
+        />
+      </BlockWrapper>
+    )
+  }
 
   if (node._type === 'codeBlock') {
 
